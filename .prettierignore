@@ -2,6 +2,8 @@ node_modules
 dist
 coverage
 .env
+.env.*
 AGENT.md
 zubaan.postman_collection.json
 README.md
+pnpm-lock.yaml
