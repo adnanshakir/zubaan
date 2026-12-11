@@ -271,7 +271,7 @@
               }
             ],
             "url": "{{baseUrl}}/placement?lang=hi",
-            "description": "Returns the localized four-tier placement ladder. Auth: required."
+            "description": "Returns the learner's level-matched placement items in plan order with total and localized instructions. Auth: required."
           },
           "event": [
             {

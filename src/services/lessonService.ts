@@ -9,7 +9,7 @@ import {
   type Level,
 } from '../types/content.js';
 import { ApiError } from '../utils/ApiError.js';
-import { getBuiltLesson, resolveLang } from './lessonBuilder.js';
+import { getBuiltLesson, getBuiltLessons, resolveLang } from './lessonBuilder.js';
 import { Lesson } from '../models/Lesson.js';
 import { getPathForUser } from './progressService.js';
 
@@ -80,10 +80,7 @@ export async function listLessons(
 ): Promise<LessonListItem[]> {
   const { lang: requestedLang, ...query } = filters;
   const lang = resolveLang(requestedLang, user);
-  const lessons = await Lesson.find(query).select('_id').lean();
-  const built = await Promise.all(
-    lessons.map((lesson) => getBuiltLesson(lesson._id.toString(), lang)),
-  );
+  const built = await getBuiltLessons(query, lang);
   const path = await getPathForUser(user);
   return built
     .map((lesson) => {
