@@ -16,6 +16,11 @@
     "typecheck": "tsc --noEmit",
     "postman:check": "node scripts/check-postman.mjs",
     "seed": "tsx src/seed/seed.ts",
+    "seed:chapters": "tsx src/seed/seedChapters.ts",
+    "validate:lessons": "tsx src/scripts/validateLessons.ts",
+    "validate:chapters": "tsx src/scripts/validateChapters.ts",
+    "check:chapter-api": "tsx src/scripts/checkChapterApi.ts",
+    "check:chapters": "tsx src/scripts/checkChapters.ts",
     "bench:tts": "tsx src/scripts/benchTts.ts"
   },
   "keywords": [],
