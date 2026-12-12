@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { createHash } from 'node:crypto';
 import { connectDB } from '../config/db.js';
 import { Chapter } from '../models/Chapter.js';
 import { ChapterTranslation } from '../models/ChapterTranslation.js';
@@ -86,6 +87,9 @@ async function runSeed(): Promise<void> {
           { upsert: true, runValidators: true },
         );
       }
+      // Publish a version of the entire chapter bundle after its children are written.
+      const version = createHash('sha256').update(JSON.stringify(source)).digest('hex');
+      await Chapter.updateOne({ _id: chapter._id }, { $set: { version } });
     }
     console.log('Seeded the café sample: 1 chapter, 6 items, 9 exercises and Hindi translations.');
   } finally {

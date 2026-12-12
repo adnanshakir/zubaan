@@ -6,6 +6,7 @@ import { exerciseTypes, recipeRoles } from '../validators/chapterValidator.js';
 const schema = new Schema(
   {
     slug: { type: String, required: true, unique: true },
+    version: { type: String, default: '1' },
     title: { type: String, required: true },
     canDo: { type: String, required: true },
     level: { type: String, enum: levels, required: true },

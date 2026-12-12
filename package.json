@@ -21,6 +21,7 @@
     "validate:chapters": "tsx src/scripts/validateChapters.ts",
     "check:chapter-api": "tsx src/scripts/checkChapterApi.ts",
     "check:chapters": "tsx src/scripts/checkChapters.ts",
+    "check:generator": "tsx src/scripts/checkGenerator.ts",
     "bench:tts": "tsx src/scripts/benchTts.ts"
   },
   "keywords": [],

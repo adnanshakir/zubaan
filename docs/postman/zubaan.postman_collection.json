@@ -6,6 +6,8 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
+    { "key": "chapterSlug", "value": "cafe", "type": "string" },
+    { "key": "chapterLessonOrder", "value": "2", "type": "string" },
     {
       "key": "baseUrl",
       "value": "http://localhost:5000/api",
@@ -43,6 +45,37 @@
     }
   ],
   "item": [
+    {
+      "name": "Chapters",
+      "item": [
+        {
+          "name": "GET /chapters - list chapter recipes",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-user-id", "value": "{{userId}}" }],
+            "url": "{{baseUrl}}/chapters",
+            "description": "Read-only chapter list ordered by level and order. Uses x-user-id. Optional lang=hi; no chapter unlocking or writes."
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Chapters are an array', function () { pm.expect(pm.response.json()).to.be.an('array'); });"
+          ] } }]
+        },
+        {
+          "name": "GET /chapters/:slug/lessons/:order - generate lesson",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-user-id", "value": "{{userId}}" }],
+            "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}",
+            "description": "Builds the whole lesson deterministically without saving attempts or progress. Optional lang=hi. Challenges return lessonId for the existing POST /conversations flow, whose existing unlock rules still apply. Requires seeded chapter content."
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Response has metadata', function () { pm.expect(pm.response.json()).to.have.property('meta'); });"
+          ] } }]
+        }
+      ]
+    },
     {
       "name": "Health",
       "item": [
