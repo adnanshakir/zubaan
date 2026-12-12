@@ -14,6 +14,17 @@ export const cafeChapterHi: ChapterTranslation = {
     },
   },
   items: {
+    'cafe-sandwich-word': 'सैंडविच',
+    'cafe-slice-of-cake-word': 'केक का टुकड़ा',
+    'cafe-water-word': 'पानी',
+    'cafe-card-word': 'कार्ड',
+    'cafe-no-sugar': 'चीनी नहीं, धन्यवाद।',
+    'cafe-water': 'क्या मुझे थोड़ा पानी मिल सकता है, कृपया?',
+    'cafe-pay-by-card': 'क्या मैं कार्ड से भुगतान कर सकता/सकती हूँ?',
+    'cafe-thats-all': 'बस इतना ही, धन्यवाद।',
+    'cafe-slice-of-cake': 'केक का एक टुकड़ा, कृपया।',
+    'cafe-cheese-sandwich': 'मैं एक चीज़ सैंडविच लूँगा/लूँगी, कृपया।',
+
     'cafe-ask-for-tea': 'क्या मुझे एक चाय मिल सकती है, कृपया?',
     'cafe-eat-in-or-take-away': 'यहीं खाना है या पैक करवाकर ले जाना है?',
     'cafe-how-much': 'यह कितने का है?',
@@ -22,6 +33,95 @@ export const cafeChapterHi: ChapterTranslation = {
     'cafe-flat-white': 'एस्प्रेसो और बारीक झाग वाले गर्म दूध की कॉफ़ी',
   },
   exercises: {
+    'cafe-price-mcq': {
+      promptHi: 'कैफ़े में कीमत पूछने का सबसे स्वाभाविक तरीका कौन-सा है?',
+    },
+    'cafe-price-gap': {
+      hi: 'यह कितने का है?',
+    },
+    'cafe-price-speak': {},
+    'cafe-price-flat-white-dictation': {},
+    'cafe-eat-in-mcq': {
+      promptHi:
+        'वेटर पूछता है "Eat in or take away?" आप यहीं बैठकर खाना चाहते हैं। सही जवाब चुनिए।',
+    },
+    'cafe-eat-in-listen': {},
+    'cafe-eat-in-order': {
+      promptHi: 'मैं यहीं बैठकर खाना चाहूँगा/चाहूँगी, कृपया।',
+    },
+    'cafe-menu-listen': {},
+    'cafe-menu-order': {
+      promptHi: 'क्या हमें मेन्यू मिल सकता है, कृपया?',
+    },
+    'cafe-menu-tea-reply': {
+      hint: 'क्या आप ऑर्डर देने के लिए तैयार हैं?',
+    },
+    'cafe-bill-listen': {},
+    'cafe-bill-gap': {
+      hi: 'आप भुगतान करना चाहते हैं।',
+    },
+    'cafe-bill-order': {
+      promptHi: 'क्या हमें बिल मिल सकता है, कृपया?',
+    },
+    'cafe-bill-reply': {
+      hint: 'और कुछ?',
+    },
+    'cafe-flat-white-listen': {},
+    'cafe-flat-white-type': {
+      hi: 'एक फ़्लैट व्हाइट, कृपया।',
+    },
+    'cafe-flat-white-dictation': {},
+    'cafe-no-sugar-mcq': {
+      promptHi: 'आप चाय में चीनी नहीं चाहते।',
+    },
+    'cafe-no-sugar-order': {
+      promptHi: 'मेरी चाय में चीनी नहीं, कृपया।',
+    },
+    'cafe-no-sugar-speak': {},
+    'cafe-water-listen': {},
+    'cafe-water-gap': {
+      hi: 'क्या मुझे थोड़ा पानी मिल सकता है, कृपया?',
+    },
+    'cafe-water-reply': {
+      hint: 'आप कुछ पीना चाहेंगे/चाहेंगी?',
+    },
+    'cafe-card-mcq': {
+      promptHi: 'कार्ड से भुगतान के लिए आप क्या कहेंगे?',
+    },
+    'cafe-card-order': {
+      promptHi: 'क्या मैं कार्ड से भुगतान कर सकता/सकती हूँ, कृपया?',
+    },
+    'cafe-card-dictation': {},
+    'cafe-thats-all-mcq': {
+      promptHi: 'वेटर पूछता है "Anything else?" आपको और कुछ नहीं चाहिए।',
+    },
+    'cafe-thats-all-type': {
+      hi: 'नहीं, बस इतना ही, धन्यवाद।',
+    },
+    'cafe-thats-all-speak': {},
+    'cafe-match-food-and-payment': {
+      pairs: {
+        sandwich: 'सैंडविच',
+        'slice of cake': 'केक का टुकड़ा',
+        water: 'पानी',
+        card: 'कार्ड',
+      },
+    },
+    'cafe-cake-listen': {},
+    'cafe-cake-order': {
+      promptHi: 'क्या मुझे केक का एक टुकड़ा मिल सकता है, कृपया?',
+    },
+    'cafe-cake-speak': {},
+    'cafe-sandwich-mcq': {
+      promptHi: 'ऑर्डर देने का सबसे स्वाभाविक तरीका कौन-सा है?',
+    },
+    'cafe-sandwich-type': {
+      hi: 'मैं एक चीज़ सैंडविच लूँगा/लूँगी, कृपया।',
+    },
+    'cafe-sandwich-reply': {
+      hint: 'मैं आपके लिए क्या ला सकता/सकती हूँ?',
+    },
+
     'cafe-match-words': {
       pairs: {
         menu: 'खाने-पीने की चीज़ों की सूची',

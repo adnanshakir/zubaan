@@ -88,10 +88,15 @@ async function runSeed(): Promise<void> {
         );
       }
       // Publish a version of the entire chapter bundle after its children are written.
-      const version = createHash('sha256').update(JSON.stringify(source)).digest('hex');
+      const version = createHash('sha256')
+        .update('cafe-content-v3')
+        .update(JSON.stringify(source))
+        .digest('hex');
       await Chapter.updateOne({ _id: chapter._id }, { $set: { version } });
     }
-    console.log('Seeded the café sample: 1 chapter, 6 items, 9 exercises and Hindi translations.');
+    console.log(
+      'Seeded the café chapter: 1 chapter, 16 items, 45 exercises and Hindi translations.',
+    );
   } finally {
     await mongoose.disconnect();
   }

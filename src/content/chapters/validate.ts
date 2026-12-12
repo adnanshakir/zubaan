@@ -14,6 +14,7 @@ import { buildChallenge, buildExercise } from './build.js';
 export function validateChapterContent(
   sources: readonly ChapterSource[],
   dialogues = lessonSources,
+  options: { samplePool?: boolean } = {},
 ): { errors: string[]; warnings: string[] } {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -166,10 +167,11 @@ export function validateChapterContent(
           exercise.difficulty >= recipe.difficulty.min &&
           exercise.difficulty <= recipe.difficulty.max,
       ).length;
-      if (count < recipe.length)
-        warnings.push(
-          `${chapter.slug}/${recipe.role}: ${count} eligible exercises for length ${recipe.length} (sample pool).`,
-        );
+      if (count < recipe.length) {
+        const message = `${chapter.slug}/${recipe.role}: ${count} eligible exercises for length ${recipe.length}.`;
+        if (options.samplePool) warnings.push(`${message} (sample pool)`);
+        else errors.push(message);
+      }
     }
   }
   return { errors, warnings };

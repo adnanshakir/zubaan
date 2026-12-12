@@ -93,9 +93,30 @@ for (const recipe of source.chapter.lessons.filter((recipe) => recipe.role !== '
     learnerItems: input.items.map((item) => ({ itemSlug: item.slug, strength: 5 })),
   });
 }
-assert.equal(selectChapterExercises(input).exercises.length, 5);
-assert(selectChapterExercises(input).warnings.some((warning) => warning.includes('5 eligible')));
-assert(selectChapterExercises(input).warnings.some((warning) => warning.includes('more than two')));
+for (const recipe of source.chapter.lessons.filter((row) => row.role !== 'challenge')) {
+  const eligible = source.exercises.filter(
+    (exercise) =>
+      recipe.exerciseTypes.includes(exercise.type) &&
+      exercise.difficulty >= recipe.difficulty.min &&
+      exercise.difficulty <= recipe.difficulty.max,
+  ).length;
+  console.log(`${recipe.title}: ${eligible} eligible exercises.`);
+  for (const [learner, learnerItems] of [
+    ['new', []],
+    [
+      'mixed',
+      input.items.map((item, index) => ({ itemSlug: item.slug, strength: index % 2 ? 3 : 1 })),
+    ],
+    ['strong', input.items.map((item) => ({ itemSlug: item.slug, strength: 5 }))],
+  ] as const) {
+    const plan = selectChapterExercises({ ...input, recipe, learnerItems });
+    console.log(
+      `${recipe.title}/${learner}: requested ${recipe.length}, picked ${plan.exercises.length}; warnings: ${plan.warnings.join(' | ') || 'none'}.`,
+    );
+  }
+}
+assert.equal(selectChapterExercises(input).exercises.length, input.recipe.length);
+assert.deepEqual(selectChapterExercises(input).warnings, []);
 assert.equal(selectChapterExercises({ ...input, pool: [] }).exercises.length, 0);
 assert(selectChapterExercises({ ...input, pool: [] }).warnings.length > 0);
 assert.equal(
@@ -415,11 +436,15 @@ async function checkEndpoints(): Promise<void> {
       ),
     );
     assert.notDeepEqual(strongLesson, lesson);
-    const exercise = await Exercise.findOne({ slug: 'cafe-type-much' }).lean();
+    const translatedExercise = (strongLesson as ReturnType<typeof generateChapterLesson>).stages
+      .flatMap((stage) => stage.exercises)
+      .find((entry) => 'explanation' in entry);
+    assert(translatedExercise);
+    const exercise = await Exercise.findOne({ slug: translatedExercise.id }).lean();
     assert(exercise);
     await ExerciseTranslation.updateOne(
       { exerciseId: exercise._id, lang: 'hi' },
-      { $set: { 'data.hi': 'कीमत कितनी है?' } },
+      { $set: { 'data.explanation': 'Cache refresh checked.' } },
     );
     await Chapter.updateOne({ _id: chapter._id }, { $set: { version: 'fixture-v2' } });
     const refreshed = (await request(
@@ -430,7 +455,12 @@ async function checkEndpoints(): Promise<void> {
     assert(
       refreshed.stages
         .flatMap((stage) => stage.exercises)
-        .some((exercise) => exercise.type === 'type_gap' && exercise.hi === 'कीमत कितनी है?'),
+        .some(
+          (entry) =>
+            entry.id === translatedExercise.id &&
+            'explanation' in entry &&
+            entry.explanation === 'Cache refresh checked.',
+        ),
     );
     await Chapter.updateOne({ _id: chapter._id }, { $set: { version: 'fixture-v3' } });
     const challenge = (await request('Challenge cold', '/api/chapters/cafe/lessons/4', 4)) as {

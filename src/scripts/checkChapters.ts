@@ -28,10 +28,18 @@ const id = new Types.ObjectId();
 
 const result = validateChapterContent(chapterSources);
 assert.deepEqual(result.errors, []);
-assert.equal(result.warnings.length, 3);
-assert(result.warnings[0].includes('4 eligible exercises for length 10'));
-assert(result.warnings[1].includes('5 eligible exercises for length 12'));
-assert(result.warnings[2].includes('4 eligible exercises for length 10'));
+assert.deepEqual(result.warnings, []);
+const sample = structuredClone(chapterSources);
+sample[0].exercises = sample[0].exercises.slice(0, 9);
+sample[0].translations.hi!.exercises = Object.fromEntries(
+  Object.entries(sample[0].translations.hi!.exercises).filter(([slug]) =>
+    sample[0].exercises.some((exercise) => exercise.slug === slug),
+  ),
+);
+const sampleResult = validateChapterContent(sample, undefined, { samplePool: true });
+assert.deepEqual(sampleResult.errors, []);
+assert.equal(sampleResult.warnings.length, 3);
+assert(validateChapterContent(sample).errors.some((error) => error.includes('eligible exercises')));
 
 function invalidContent(change: (copy: ChapterSource[]) => void, expected: string): void {
   const copy = structuredClone(chapterSources);
@@ -93,18 +101,27 @@ for (const def of source.exercises) {
 }
 await assert.rejects(
   new Exercise({
-    ...source.exercises[1],
-    content: { ...source.exercises[1].content, correct: 'not an option' },
+    ...source.exercises.find((exercise) => exercise.type === 'mcq')!,
+    content: {
+      ...source.exercises.find((exercise) => exercise.type === 'mcq')!.content,
+      correct: 'not an option',
+    },
   }).validate(),
 );
 await assert.rejects(
   new Exercise({
-    ...source.exercises[2],
-    content: { ...source.exercises[2].content, text: 'Different text.' },
+    ...source.exercises.find((exercise) => exercise.type === 'listen_pick')!,
+    content: {
+      ...source.exercises.find((exercise) => exercise.type === 'listen_pick')!.content,
+      text: 'Different text.',
+    },
   }).validate(),
 );
 await assert.rejects(
-  new Exercise({ ...source.exercises[6], content: { sentenceId: 'missing-item' } }).validate(),
+  new Exercise({
+    ...source.exercises.find((exercise) => exercise.type === 'speak')!,
+    content: { sentenceId: 'missing-item' },
+  }).validate(),
 );
 for (const item of source.items) {
   await new Item(item).validate();
@@ -171,12 +188,13 @@ for (const [schema, field] of [
       .some(([fields, options]) => fields[field] === 1 && fields.lang === 1 && options.unique),
   );
 
-// Run all nine built payloads through the existing lesson validator in a complete lesson.
+// Keep the legacy lesson fixture while validating every chapter exercise above.
 const existing = buildLesson(cafeLesson, cafeHi);
-const exercises = source.exercises.map((def) =>
-  buildExercise(def, translation.exercises[def.slug]),
-);
-const sentence = buildItemSentence(source.items[0], translation.items[source.items[0].slug]);
+const exercises = source.exercises
+  .slice(-9)
+  .map((def) => buildExercise(def, translation.exercises[def.slug]));
+const tea = source.items.find((item) => item.slug === 'cafe-ask-for-tea')!;
+const sentence = buildItemSentence(tea, translation.items[tea.slug]);
 assert.deepEqual(
   validateLesson({
     ...existing,
