@@ -3,21 +3,18 @@ import { Chapter } from '../models/Chapter.js';
 import { LearnerItem } from '../models/LearnerItem.js';
 import { Lesson } from '../models/Lesson.js';
 import type { UserDocument } from '../models/User.js';
-import { levels } from '../types/content.js';
 import { ApiError } from '../utils/ApiError.js';
-import {
-  chapterLessonMeta,
-  compareSlugs,
-  generateChapterLesson,
-} from '../utils/chapter-generator.js';
+import { chapterLessonMeta, generateChapterLesson } from '../utils/chapter-generator.js';
+import { computeChapterPath } from '../utils/chapter-path.js';
 import { chapterSchema } from '../validators/chapterValidator.js';
 import { resolveLang } from './lessonBuilder.js';
 import { getChapterContent, getChapterTitles } from './chapterBuilder.js';
 import { ChapterProgress } from '../models/ChapterProgress.js';
+import { resolvedUserLevel } from './progressService.js';
 
 type ChapterUser = UserDocument & { _id: Types.ObjectId };
 
-export async function listChapters(user: ChapterUser, requestedLang?: string) {
+export async function getChapterPathForUser(user: ChapterUser, requestedLang?: string) {
   const lang = resolveLang(requestedLang, user);
   const [rows, progress] = await Promise.all([
     Chapter.find().lean(),
@@ -26,50 +23,43 @@ export async function listChapters(user: ChapterUser, requestedLang?: string) {
       .lean(),
   ]);
   const chapters = await getChapterTitles(rows, lang);
-  return chapters
-    .sort(
-      (a, b) =>
-        levels.indexOf(a.level) - levels.indexOf(b.level) ||
-        a.order - b.order ||
-        compareSlugs(a.slug, b.slug),
-    )
-    .map((chapter) => ({
-      slug: chapter.slug,
+  return { chapters, path: computeChapterPath(chapters, progress, resolvedUserLevel(user)) };
+}
+
+export async function listChapters(user: ChapterUser, requestedLang?: string) {
+  const { chapters, path } = await getChapterPathForUser(user, requestedLang);
+  const bySlug = new Map(chapters.map((chapter) => [chapter.slug, chapter]));
+  return path.items.map((item) => {
+    const chapter = bySlug.get(item.slug)!;
+    return {
+      slug: item.slug,
       title: chapter.title,
       canDo: chapter.canDo,
       level: chapter.level,
       order: chapter.order,
-      completed:
-        chapter.lessons.every((lesson) =>
-          progress.some(
-            (row) =>
-              row.chapterSlug === chapter.slug && row.lessonOrder === lesson.order && row.passed,
-          ),
-        ) || progress.some((row) => row.chapterSlug === chapter.slug && row.testedOut),
-      testedOut: progress.some((row) => row.chapterSlug === chapter.slug && row.testedOut),
-      lessons: [...chapter.lessons]
-        .sort((a, b) => a.order - b.order)
-        .map(({ order, role, title, length }) => {
-          const row = progress.find(
-            (row) => row.chapterSlug === chapter.slug && row.lessonOrder === order,
-          );
-          const previous = progress.find(
-            (row) => row.chapterSlug === chapter.slug && row.lessonOrder === order - 1,
-          );
-          return {
-            order,
-            role,
-            title,
-            length,
-            status: row?.passed
-              ? 'completed'
-              : order === 1 || role === 'challenge' || previous?.passed
-                ? 'available'
-                : 'locked',
-            bestScore: row?.bestScore ?? null,
-          };
-        }),
-    }));
+      completed: item.completed,
+      testedOut: item.testedOut,
+      status: item.status,
+      isCurrent: item.isCurrent,
+      skippedBelowStart: item.skippedBelowStart,
+      lessons: item.lessons,
+    };
+  });
+}
+
+export async function assertChapterUnlocked(user: ChapterUser, slug: string) {
+  const [chapters, progress] = await Promise.all([
+    Chapter.find().lean(),
+    ChapterProgress.find({ userId: user._id })
+      .select('chapterSlug lessonOrder passed testedOut')
+      .lean(),
+  ]);
+  const item = computeChapterPath(chapters, progress, resolvedUserLevel(user)).items.find(
+    (chapter) => chapter.slug === slug,
+  );
+  if (!item) throw new ApiError(404, 'Chapter not found');
+  if (item.status === 'locked')
+    throw new ApiError(403, 'Finish the previous chapter to unlock this one.', 'CHAPTER_LOCKED');
 }
 
 export async function getChapterLesson(
@@ -78,6 +68,7 @@ export async function getChapterLesson(
   user: ChapterUser,
   requestedLang?: string,
 ) {
+  await assertChapterUnlocked(user, slug);
   const lang = resolveLang(requestedLang, user);
   const row = await Chapter.findOne({ slug }).lean();
   if (!row) throw new ApiError(404, 'Chapter not found');

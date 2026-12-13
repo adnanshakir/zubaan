@@ -43,6 +43,29 @@ const fourWords = text.refine(
 );
 const choice = { options, correct: text, explanation: text };
 
+export const chapterDialogueSchema = z.strictObject({
+  aiRole: text,
+  userRole: text,
+  situation: text,
+  goal: text,
+  turns: z.array(z.strictObject({
+    id: contentSlugSchema,
+    ai: text,
+    phraseId: contentSlugSchema.optional(),
+    target: text,
+    alternatives: z.array(text).optional(),
+    hint: text,
+    repeat: text,
+    knownMistakes: z.array(z.strictObject({
+      wrong: text,
+      explanation: text,
+      type: z.enum(['grammar', 'tense', 'preposition', 'word_choice']),
+    })).optional(),
+    free: z.boolean().optional(),
+  })).length(6),
+  closingLine: text,
+});
+
 // Only native-language fields are removed from the existing exercise payloads.
 // buildExercise restores their legacy names (including hi) for the current renderer.
 export const exerciseContentSchemas = {
@@ -195,12 +218,6 @@ export const recipeSchema = z
   })
   .superRefine((recipe, ctx) => {
     if (recipe.role === 'challenge') {
-      if (!recipe.dialogueLessonSlug)
-        ctx.addIssue({
-          code: 'custom',
-          path: ['dialogueLessonSlug'],
-          message: 'Challenge requires a dialogue lesson',
-        });
       if (recipe.exerciseTypes.length)
         ctx.addIssue({
           code: 'custom',
@@ -231,6 +248,7 @@ export const chapterSchema = z
     order: z.number().int().min(1),
     hintsDefault: z.boolean().optional(),
     testOutScore: z.number().int().min(1).max(100),
+    dialogue: chapterDialogueSchema.optional(),
     lessons: z
       .array(recipeSchema)
       .min(1)
@@ -248,6 +266,7 @@ export const chapterTranslationDataSchema = z.strictObject({
   title: text,
   canDo: text,
   lessons: z.record(z.string().regex(/^[1-9]\d*$/), z.strictObject({ title: text })),
+  turns: z.record(contentSlugSchema, z.strictObject({ hint: text })).optional(),
 });
 export const chapterTranslationSchema = z.object({
   chapterId: reference,

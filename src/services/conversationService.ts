@@ -23,6 +23,7 @@ import { buildConversationFeedback, type ConversationFeedback } from './feedback
 import { stepScript, type ScriptState } from '../utils/scripted-lesson.js';
 import { getBuiltLesson, resolveLang } from './lessonBuilder.js';
 import { assertLessonUnlocked, type ProgressUser } from './progressService.js';
+import { assertChapterUnlocked } from './chapterService.js';
 
 type ConversationMessage = {
   role: 'user' | 'ai';
@@ -98,6 +99,9 @@ export async function startChapterChallengeConversation(
   attemptId: string,
 ) {
   if (!isValidObjectId(attemptId)) throw new ApiError(400, 'Invalid attemptId');
+  const user = await User.findById(userId);
+  if (!user) throw new ApiError(404, 'User not found');
+  await assertChapterUnlocked(user, slug);
   const chapter = await Chapter.findOne({ slug }).select('lessons').lean();
   const recipe = chapter?.lessons.find((lesson) => lesson.order === order);
   if (!recipe || recipe.role !== 'challenge' || !recipe.dialogueLessonSlug)
@@ -128,8 +132,6 @@ export async function startChapterChallengeConversation(
   }
   if (await Conversation.exists({ attemptId: attempt._id }))
     throw new ApiError(409, 'Challenge attempt already has a conversation');
-  const user = await User.findById(userId);
-  if (!user) throw new ApiError(404, 'User not found');
   const lesson = await getBuiltLesson(dialogue._id.toString(), resolveLang(undefined, user));
   return createConversationForLesson(userId, lesson, attemptId, { slug, order });
 }

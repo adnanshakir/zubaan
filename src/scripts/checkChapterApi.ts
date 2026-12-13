@@ -13,7 +13,15 @@ async function run(): Promise<void> {
   await mongoose.connect(env.MONGODB_URI, {
     autoCreate: false,
     autoIndex: false,
+    monitorCommands: true,
     serverSelectionTimeoutMS: 5000,
+  });
+  let recording: string[] | undefined;
+  mongoose.connection.getClient().on('commandStarted', (event) => {
+    if (recording)
+      recording.push(
+        `${event.commandName}:${String(event.command.find ?? event.command.aggregate ?? '')}`,
+      );
   });
   const server = app.listen(0, '127.0.0.1');
   try {
@@ -36,14 +44,58 @@ async function run(): Promise<void> {
       : before;
     assert(requests.length > 0, 'API comparison requires an existing user; it never creates one.');
     const after: Snapshot = [];
+    let acceptedDiff: unknown;
+    let measuredHome = false;
     for (const { userId, path } of requests) {
+      recording = [];
       const response: Response = await fetch(`http://127.0.0.1:${address.port}${path}`, {
         headers: { 'x-user-id': userId },
       });
       assert.equal(response.status, 200, `${path} must succeed`);
       const body = await response.text();
+      const operations = recording;
+      recording = undefined;
+      if (!capture && path === '/api/home' && !measuredHome) {
+        measuredHome = true;
+        recording = [];
+        const warm: Response = await fetch(`http://127.0.0.1:${address.port}${path}`, {
+          headers: { 'x-user-id': userId },
+        });
+        assert.equal(warm.status, 200);
+        assert.equal(await warm.text(), body);
+        const warmOperations = recording;
+        recording = undefined;
+        for (const sample of [operations, warmOperations]) {
+          assert.equal(
+            sample.filter((operation) => operation === 'find:chapterprogresses').length,
+            1,
+          );
+          assert.equal(sample.filter((operation) => operation === 'find:learneritems').length, 1);
+        }
+        console.log(`Home cold: ${operations.length} queries (${operations.join(', ')}).`);
+        console.log(`Home warm: ${warmOperations.length} queries (${warmOperations.join(', ')}).`);
+      }
       if (path === '/api/lessons') assert.equal(JSON.parse(body).length, 10);
-      after.push({ userId, path, status: response.status, body });
+      if (!capture && path === '/api/home') {
+        const expected = JSON.parse(
+          before.find((row) => row.userId === userId && row.path === path)!.body,
+        ) as Record<string, unknown>;
+        const actual = JSON.parse(body) as Record<string, unknown>;
+        assert.deepEqual(
+          Object.keys(actual)
+            .filter((key) => !(key in expected))
+            .sort(),
+          ['chapterPath', 'recommendedChapterLesson', 'review'],
+        );
+        const legacy = Object.fromEntries(Object.keys(expected).map((key) => [key, actual[key]]));
+        assert.deepEqual(legacy, expected, 'Existing Home fields changed');
+        acceptedDiff ??= Object.fromEntries(
+          ['recommendedChapterLesson', 'chapterPath', 'review'].map((key) => [key, actual[key]]),
+        );
+        after.push({ userId, path, status: response.status, body: JSON.stringify(legacy) });
+      } else {
+        after.push({ userId, path, status: response.status, body });
+      }
     }
     if (capture) {
       await mkdir('node_modules/.cache', { recursive: true });
@@ -52,10 +104,12 @@ async function run(): Promise<void> {
     } else {
       assert.deepEqual(after, before, 'API response status or body changed from the baseline.');
       console.log(
-        `${after.length} live API responses are byte-for-byte identical to the baseline.`,
+        `${after.length} live API responses preserve every baseline field; Lessons responses remain byte-for-byte identical.`,
       );
+      console.log(`Accepted additive Home diff: ${JSON.stringify(acceptedDiff)}`);
     }
   } finally {
+    recording = undefined;
     await new Promise<void>((resolve, reject) =>
       server.close((error) => (error ? reject(error) : resolve())),
     );

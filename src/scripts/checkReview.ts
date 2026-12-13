@@ -120,7 +120,16 @@ async function run() {
     assert.equal(empty.status, 200);
     assert.equal(empty.body.available, false);
     assert.equal((await request('/review/attempts', 'POST')).status, 409);
-    const legacyHome = (await request('/home')).body;
+    const legacyKeys = [
+      'greetingName',
+      'recommendedLesson',
+      'pathProgress',
+      'placementDone',
+      'allCompleted',
+    ];
+    const legacyOnly = (body: Record<string, unknown>) =>
+      Object.fromEntries(legacyKeys.map((key) => [key, body[key]]));
+    const legacyHome = legacyOnly((await request('/home')).body);
     const legacyLessons = (await request('/lessons')).body;
     const exercise = await Exercise.findOne().lean();
     assert(exercise, 'Seed chapter exercises before running the Review check');
@@ -160,7 +169,7 @@ async function run() {
     const memory = await LearnerItem.findOne({ userId, itemSlug: exercise.itemSlugs[0] }).lean();
     assert.equal(memory?.strength, 2);
     assert.equal(await ChapterProgress.countDocuments({ userId }), 0);
-    assert.deepEqual((await request('/home')).body, legacyHome);
+    assert.deepEqual(legacyOnly((await request('/home')).body), legacyHome);
     assert.deepEqual((await request('/lessons')).body, legacyLessons);
     const detail = await request(`/attempts/${attemptId}`);
     assert.equal(detail.status, 200);

@@ -25,6 +25,7 @@
     "check:chapters": "tsx src/scripts/checkChapters.ts",
     "check:generator": "tsx src/scripts/checkGenerator.ts",
     "check:review": "tsx src/scripts/checkReview.ts",
+    "check:chapter-path": "tsx src/scripts/checkChapterPath.ts",
     "bench:tts": "tsx src/scripts/benchTts.ts"
   },
   "keywords": [],

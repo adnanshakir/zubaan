@@ -28,7 +28,7 @@ import {
   type Recipe,
 } from '../utils/chapter-generator.js';
 
-const source = chapterSources[0];
+const source = chapterSources.find(({ chapter }) => chapter.slug === 'cafe')!;
 const tr = source.translations.hi!;
 const input: GeneratorInput = {
   chapter: source.chapter,
@@ -126,6 +126,50 @@ for (const recipe of source.chapter.lessons.filter((row) => row.role !== 'challe
     const plan = selectChapterExercises({ ...input, recipe, learnerItems });
     console.log(
       `${recipe.title}/${learner}: requested ${recipe.length}, picked ${plan.exercises.length}; warnings: ${plan.warnings.join(' | ') || 'none'}.`,
+    );
+  }
+}
+const introductions = chapterSources.find(({ chapter }) => chapter.slug === 'introductions')!;
+const introductionsHi = introductions.translations.hi!;
+const introductionsInput: GeneratorInput = {
+  chapter: introductions.chapter,
+  recipe: introductions.chapter.lessons[0],
+  lang: 'hi',
+  learnerItems: [],
+  items: introductions.items.map((item) => ({
+    ...item,
+    sentence: buildItemSentence(item, introductionsHi.items[item.slug]),
+  })),
+  pool: introductions.exercises.map((exercise) => ({
+    ...exercise,
+    dto: buildExercise(exercise, introductionsHi.exercises[exercise.slug]),
+  })),
+};
+for (const recipe of introductions.chapter.lessons.filter((row) => row.role !== 'challenge')) {
+  assertPlan({ ...introductionsInput, recipe });
+  const eligible = introductions.exercises.filter(
+    (exercise) =>
+      recipe.exerciseTypes.includes(exercise.type) &&
+      exercise.difficulty >= recipe.difficulty.min &&
+      exercise.difficulty <= recipe.difficulty.max,
+  ).length;
+  console.log(`Introductions ${recipe.title}: ${eligible} eligible exercises.`);
+  for (const [learner, learnerItems] of [
+    ['new', []],
+    [
+      'mixed',
+      introductions.items.map((item, index) => ({
+        itemSlug: item.slug,
+        strength: index % 2 ? 3 : 1,
+      })),
+    ],
+    ['strong', introductions.items.map((item) => ({ itemSlug: item.slug, strength: 5 }))],
+  ] as const) {
+    const plan = selectChapterExercises({ ...introductionsInput, recipe, learnerItems });
+    assert.equal(plan.exercises.length, recipe.length);
+    assert.deepEqual(plan.warnings, []);
+    console.log(
+      `Introductions ${recipe.title}/${learner}: picked ${plan.exercises.length}/${recipe.length}; warnings: none.`,
     );
   }
 }
@@ -359,7 +403,7 @@ async function checkEndpoints(): Promise<void> {
     const dialogue = await new Lesson({ ...cafeLesson, version: 'fixture-dialogue' }).save();
     await LessonTranslation.create({ lessonId: dialogue._id, lang: 'hi', data: cafeHi });
     for (const [slug, level, order] of [
-      ['zeta', 'beginner', 1],
+      ['zeta', 'beginner', 3],
       ['alpha', 'elementary', 1],
       ['omega', 'advanced', 1],
     ] as const) {
@@ -409,7 +453,7 @@ async function checkEndpoints(): Promise<void> {
       ['cafe', 'zeta', 'alpha', 'omega'],
     );
     assert.deepEqual(await request('List warm', '/api/chapters', 3), listing);
-    const lesson = await request('Build cold', '/api/chapters/cafe/lessons/2', 6);
+    const lesson = await request('Build cold', '/api/chapters/cafe/lessons/2', 8);
     const localized = {
       ...input,
       recipe: { ...input.recipe, title: tr.chapter.lessons['2'].title },
@@ -419,7 +463,7 @@ async function checkEndpoints(): Promise<void> {
       JSON.parse(JSON.stringify(generateChapterLesson(localized))),
       'Actual HTTP output matches the pure generator; other users do not affect strength',
     );
-    assert.deepEqual(await request('Build warm', '/api/chapters/cafe/lessons/2', 3), lesson);
+    assert.deepEqual(await request('Build warm', '/api/chapters/cafe/lessons/2', 5), lesson);
     await mkdir('node_modules/.cache', { recursive: true });
     await writeFile('node_modules/.cache/cafe-build-example.json', JSON.stringify(lesson, null, 2));
     await writeFile(
@@ -436,7 +480,7 @@ async function checkEndpoints(): Promise<void> {
     const strongLesson = await request(
       'Build warm, changed learner',
       '/api/chapters/cafe/lessons/2',
-      3,
+      5,
     );
     assert.deepEqual(
       strongLesson,
@@ -464,7 +508,7 @@ async function checkEndpoints(): Promise<void> {
     const refreshed = (await request(
       'Build after version change',
       '/api/chapters/cafe/lessons/2',
-      6,
+      8,
     )) as ReturnType<typeof generateChapterLesson>;
     assert(
       refreshed.stages
@@ -477,19 +521,19 @@ async function checkEndpoints(): Promise<void> {
         ),
     );
     await Chapter.updateOne({ _id: chapter._id }, { $set: { version: 'fixture-v3' } });
-    const challenge = (await request('Challenge cold', '/api/chapters/cafe/lessons/4', 4)) as {
+    const challenge = (await request('Challenge cold', '/api/chapters/cafe/lessons/4', 6)) as {
       lessonId: string;
       meta: { picked: number; picks: unknown[] };
     };
     assert.equal(challenge.lessonId, dialogue._id.toString());
     assert.equal(challenge.meta.picked, 6);
     assert.deepEqual(challenge.meta.picks, []);
-    assert.deepEqual(await request('Challenge warm', '/api/chapters/cafe/lessons/4', 3), challenge);
+    assert.deepEqual(await request('Challenge warm', '/api/chapters/cafe/lessons/4', 5), challenge);
     await request('Missing auth', '/api/chapters', 0, 401, false);
     await request('Invalid order', '/api/chapters/cafe/lessons/0', 1, 400);
     await request('Fractional order', '/api/chapters/cafe/lessons/1.5', 1, 400);
-    await request('Missing recipe', '/api/chapters/cafe/lessons/99', 2, 404);
-    await request('Missing chapter', '/api/chapters/missing/lessons/1', 2, 404);
+    await request('Missing recipe', '/api/chapters/cafe/lessons/99', 4, 404);
+    await request('Missing chapter', '/api/chapters/missing/lessons/1', 3, 404);
     await request('Unsupported language', '/api/chapters?lang=xx', 1, 400);
     await ChapterTranslation.deleteOne({ chapterId: chapter._id });
     await Chapter.updateOne({ _id: chapter._id }, { $set: { version: 'fixture-v4' } });

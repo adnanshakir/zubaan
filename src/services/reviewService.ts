@@ -19,6 +19,11 @@ async function loadDue(userId: Types.ObjectId) {
   return dueItems(rows, new Date());
 }
 
+export async function getReviewSummary(userId: Types.ObjectId) {
+  const dueCount = (await loadDue(userId)).length;
+  return { available: dueCount > 0, dueCount };
+}
+
 export async function getReview(user: ReviewUser) {
   const due = await loadDue(user._id);
   if (!due.length) return { available: false, dueCount: 0, items: [] };

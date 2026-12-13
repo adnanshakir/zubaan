@@ -22,7 +22,7 @@ import {
 import { nextStrength } from '../utils/item-strength.js';
 import type { ChapterSource } from '../content/chapters/authoring.js';
 
-const source = chapterSources[0];
+const source = chapterSources.find(({ chapter }) => chapter.slug === 'cafe')!;
 const translation = source.translations.hi!;
 const id = new Types.ObjectId();
 
@@ -65,10 +65,12 @@ invalidContent((copy) => {
   copy[0].chapter.lessons[3].length = 5;
 }, 'challenge length');
 invalidContent((copy) => {
-  delete copy[0].translations.hi!.exercises['cafe-gap-have'].hi;
+  delete copy.find(({ chapter }) => chapter.slug === 'cafe')!.translations.hi!.exercises[
+    'cafe-gap-have'
+  ].hi;
 }, 'Missing translation');
 invalidContent((copy) => {
-  delete copy[0].translations.hi!.items['cafe-menu'];
+  delete copy.find(({ chapter }) => chapter.slug === 'cafe')!.translations.hi!.items['cafe-menu'];
 }, 'missing item translation');
 invalidContent((copy) => {
   copy[0].chapter.lessons[0].difficulty = { min: 4, max: 2 };

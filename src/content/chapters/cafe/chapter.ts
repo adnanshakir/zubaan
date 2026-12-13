@@ -1,4 +1,3 @@
-import { cafeLesson } from '../../../seed/lessons/cafe/lesson.js';
 import type { ChapterDef, ExerciseDef, ItemDef } from '../authoring.js';
 
 export const cafeChapter: ChapterDef = {
@@ -6,9 +5,141 @@ export const cafeChapter: ChapterDef = {
   title: 'At the café',
   canDo: 'I can order politely, choose where to eat and ask the price.',
   level: 'beginner',
-  order: 1,
+  order: 2,
   hintsDefault: true,
   testOutScore: 80,
+  dialogue: {
+    aiRole: 'Waiter (Rahul)',
+    userRole: 'Customer',
+    situation: 'You walk into a small café and want a drink and a snack.',
+    goal: 'Order a drink and food, ask the price, and pay.',
+    turns: [
+      {
+        id: 't1',
+        ai: 'Hi, welcome! What can I get you?',
+        phraseId: 'p1',
+        target: 'Can I have a tea, please?',
+        alternatives: ['Can I have a cup of tea, please?', 'Could I have a tea, please?'],
+        hint: 'Politely ask for a tea.',
+        repeat: 'Sorry, what can I get you today?',
+        knownMistakes: [
+          {
+            wrong: 'give me',
+            explanation: '"Give me" sounds like a command. Say "Can I have..." to be polite.',
+            type: 'word_choice',
+          },
+          {
+            wrong: 'can i has',
+            explanation: 'After "can", use the base verb: "can I have".',
+            type: 'grammar',
+          },
+        ],
+      },
+      {
+        id: 't2',
+        ai: 'Sure. Would you like something to eat?',
+        phraseId: 'p2',
+        target: 'I would like a cheese sandwich.',
+        alternatives: ['I would like a sandwich.', 'I would like a cheese sandwich, please.'],
+        hint: 'Say you would like a cheese sandwich.',
+        repeat: 'Sorry, would you like something to eat?',
+        knownMistakes: [
+          {
+            wrong: 'i want',
+            explanation: '"I want" can sound rude when you order. Say "I would like".',
+            type: 'word_choice',
+          },
+          {
+            wrong: 'would like to a',
+            explanation: 'Say "I would like a cheese sandwich", with no "to".',
+            type: 'grammar',
+          },
+        ],
+      },
+      {
+        id: 't3',
+        free: true,
+        ai: 'Of course. Do you need anything else?',
+        phraseId: 'p3',
+        target: 'Can I have some water, please?',
+        alternatives: ['Can I have some water?', 'Could I have some water, please?'],
+        hint: 'Ask for some water.',
+        repeat: 'Sorry, do you need anything else?',
+        knownMistakes: [
+          {
+            wrong: 'a water',
+            explanation: '"Water" is uncountable. Say "some water", not "a water".',
+            type: 'grammar',
+          },
+          {
+            wrong: 'some waters',
+            explanation: '"Water" has no plural here. Say "some water".',
+            type: 'grammar',
+          },
+        ],
+      },
+      {
+        id: 't4',
+        ai: 'Got it. Is that everything?',
+        phraseId: 'p4',
+        target: 'That is all, thank you.',
+        alternatives: ['That is all.', 'That is everything, thank you.'],
+        hint: 'Say that is all you need.',
+        repeat: 'Sorry, is that everything?',
+        knownMistakes: [
+          {
+            wrong: 'that all',
+            explanation: 'Add "is": "That is all".',
+            type: 'grammar',
+          },
+        ],
+      },
+      {
+        id: 't5',
+        ai: 'Great. Your order will be ready in five minutes.',
+        phraseId: 'p5',
+        target: 'How much is it?',
+        alternatives: ['How much is that?', 'How much is it, please?'],
+        hint: 'Ask what the total price is.',
+        repeat: 'Your order will be ready soon. Do you have a question?',
+        knownMistakes: [
+          {
+            wrong: 'how much it is',
+            explanation: 'In a question, the verb comes before "it": "How much is it?".',
+            type: 'grammar',
+          },
+          {
+            wrong: 'how many',
+            explanation: 'Use "how much" for a price. "How many" is for things you can count.',
+            type: 'word_choice',
+          },
+        ],
+      },
+      {
+        id: 't6',
+        ai: 'That will be two hundred and fifty rupees.',
+        phraseId: 'p6',
+        target: 'Can I pay by card?',
+        alternatives: ['Can I pay with a card?', 'Can I pay by card, please?'],
+        hint: 'Ask if you can pay by card.',
+        repeat: 'That will be two hundred and fifty rupees. How would you like to pay?',
+        knownMistakes: [
+          {
+            wrong: 'pay with card',
+            explanation:
+              'Say "pay by card" (or "pay with a card"). Do not drop the "a" after "with".',
+            type: 'preposition',
+          },
+          {
+            wrong: 'by the card',
+            explanation: 'Say "by card", without "the".',
+            type: 'preposition',
+          },
+        ],
+      },
+    ],
+    closingLine: 'Card is fine. Here is your receipt. Enjoy your tea and sandwich!',
+  },
   lessons: [
     {
       order: 1,
@@ -41,7 +172,6 @@ export const cafeChapter: ChapterDef = {
       length: 6,
       exerciseTypes: [],
       difficulty: { min: 2, max: 4 },
-      dialogueLessonSlug: cafeLesson.slug,
     },
   ],
 };

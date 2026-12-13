@@ -24,7 +24,7 @@ type PathResult = {
   total: number;
 };
 
-function userLevel(user: Pick<UserDocument, 'level' | 'placement'>): string {
+export function resolvedUserLevel(user: Pick<UserDocument, 'level' | 'placement'>): string {
   return user.placement?.measured ?? user.placement?.selfReported ?? user.level;
 }
 
@@ -51,7 +51,12 @@ export async function getPathForUser(user: ProgressUser): Promise<PathResult> {
     ]),
   );
   const sortedLessons = sortPath(pathLessons);
-  const path = computePath(sortedLessons, progress, userLevel(user), env.LESSONS_UNLOCK_ALL);
+  const path = computePath(
+    sortedLessons,
+    progress,
+    resolvedUserLevel(user),
+    env.LESSONS_UNLOCK_ALL,
+  );
   const items = new Map(path.map((item) => [item.id, item]));
 
   return {

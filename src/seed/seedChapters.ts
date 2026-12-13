@@ -40,12 +40,12 @@ async function runSeed(): Promise<void> {
     }
   }
   if (process.argv.includes('--dry-run')) {
-    console.log('Café seed dry run passed; no database connection or writes.');
+    console.log('Chapter seed dry run passed; no database connection or writes.');
     return;
   }
   await connectDB();
   try {
-    // Sample-only upserts: no deletion, no learner data, no writes to existing lesson collections.
+    // Upserts: no deletion, no learner data, no writes to existing lesson collections.
     for (const source of chapterSources) {
       const chapter = await Chapter.findOneAndUpdate(
         { slug: source.chapter.slug },
@@ -89,13 +89,15 @@ async function runSeed(): Promise<void> {
       }
       // Publish a version of the entire chapter bundle after its children are written.
       const version = createHash('sha256')
-        .update('cafe-content-v3')
+        .update(
+          `${source.chapter.slug}-content-v${source.chapter.slug === 'introductions' ? 1 : 4}`,
+        )
         .update(JSON.stringify(source))
         .digest('hex');
       await Chapter.updateOne({ _id: chapter._id }, { $set: { version } });
     }
     console.log(
-      'Seeded the café chapter: 1 chapter, 16 items, 45 exercises and Hindi translations.',
+      `Seeded ${chapterSources.length} chapters, ${chapterSources.reduce((total, source) => total + source.items.length, 0)} items and ${chapterSources.reduce((total, source) => total + source.exercises.length, 0)} exercises with Hindi translations.`,
     );
   } finally {
     await mongoose.disconnect();
