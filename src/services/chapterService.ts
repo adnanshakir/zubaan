@@ -13,12 +13,18 @@ import {
 import { chapterSchema } from '../validators/chapterValidator.js';
 import { resolveLang } from './lessonBuilder.js';
 import { getChapterContent, getChapterTitles } from './chapterBuilder.js';
+import { ChapterProgress } from '../models/ChapterProgress.js';
 
 type ChapterUser = UserDocument & { _id: Types.ObjectId };
 
 export async function listChapters(user: ChapterUser, requestedLang?: string) {
   const lang = resolveLang(requestedLang, user);
-  const rows = await Chapter.find().lean();
+  const [rows, progress] = await Promise.all([
+    Chapter.find().lean(),
+    ChapterProgress.find({ userId: user._id })
+      .select('chapterSlug lessonOrder bestScore passed testedOut')
+      .lean(),
+  ]);
   const chapters = await getChapterTitles(rows, lang);
   return chapters
     .sort(
@@ -33,9 +39,36 @@ export async function listChapters(user: ChapterUser, requestedLang?: string) {
       canDo: chapter.canDo,
       level: chapter.level,
       order: chapter.order,
+      completed:
+        chapter.lessons.every((lesson) =>
+          progress.some(
+            (row) =>
+              row.chapterSlug === chapter.slug && row.lessonOrder === lesson.order && row.passed,
+          ),
+        ) || progress.some((row) => row.chapterSlug === chapter.slug && row.testedOut),
+      testedOut: progress.some((row) => row.chapterSlug === chapter.slug && row.testedOut),
       lessons: [...chapter.lessons]
         .sort((a, b) => a.order - b.order)
-        .map(({ order, role, title, length }) => ({ order, role, title, length })),
+        .map(({ order, role, title, length }) => {
+          const row = progress.find(
+            (row) => row.chapterSlug === chapter.slug && row.lessonOrder === order,
+          );
+          const previous = progress.find(
+            (row) => row.chapterSlug === chapter.slug && row.lessonOrder === order - 1,
+          );
+          return {
+            order,
+            role,
+            title,
+            length,
+            status: row?.passed
+              ? 'completed'
+              : order === 1 || role === 'challenge' || previous?.passed
+                ? 'available'
+                : 'locked',
+            bestScore: row?.bestScore ?? null,
+          };
+        }),
     }));
 }
 

@@ -54,7 +54,7 @@
             "method": "GET",
             "header": [{ "key": "x-user-id", "value": "{{userId}}" }],
             "url": "{{baseUrl}}/chapters",
-            "description": "Read-only chapter list ordered by level and order. Uses x-user-id. Optional lang=hi; no chapter unlocking or writes."
+            "description": "Chapter list ordered by level and order, with the learner's lesson status and best score. Uses x-user-id. Optional lang=hi."
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
@@ -67,11 +67,66 @@
             "method": "GET",
             "header": [{ "key": "x-user-id", "value": "{{userId}}" }],
             "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}",
-            "description": "Builds the whole lesson deterministically without saving attempts or progress. Optional lang=hi. Challenges return lessonId for the existing POST /conversations flow, whose existing unlock rules still apply. Requires seeded chapter content."
+            "description": "Builds the whole lesson deterministically without saving attempts or progress. Optional lang=hi. Challenges return a dialogue lessonId; start them through the chapter attempt and conversation routes. Requires seeded chapter content."
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
             "pm.test('Response has metadata', function () { pm.expect(pm.response.json()).to.have.property('meta'); });"
+          ] } }]
+        },
+        {
+          "name": "POST /chapters/:slug/lessons/:order/attempts - start lesson",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "x-user-id", "value": "{{userId}}" }],
+            "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/attempts",
+            "description": "Creates a chapter attempt and returns its id and served lesson. For the Challenge, use the returned attemptId with the chapter conversation route."
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+            "const data = pm.response.json(); pm.collectionVariables.set('attemptId', data.attemptId); pm.test('Lesson returned', function () { pm.expect(data).to.have.property('lesson'); });"
+          ] } }]
+        },
+        {
+          "name": "POST /chapters/:slug/lessons/:order/conversations - start Challenge",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "x-user-id", "value": "{{userId}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/conversations",
+            "body": { "mode": "raw", "raw": "{\"attemptId\":\"{{attemptId}}\"}" },
+            "description": "For a Challenge order, starts its scripted conversation with an owned chapter Challenge attempt. Returns conversationId and chapter binding."
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+            "const data = pm.response.json(); pm.collectionVariables.set('conversationId', data.conversationId); pm.test('Conversation started', function () { pm.expect(data).to.have.property('chapterSlug'); });"
+          ] } }]
+        },
+        {
+          "name": "POST /chapters/:slug/lessons/:order/progress - save progress",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "x-user-id", "value": "{{userId}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/progress",
+            "body": { "mode": "raw", "raw": "{\"attemptId\":\"{{attemptId}}\",\"score\":75}" },
+            "description": "Saves completed generated exercise lesson progress using a verified 0-100 score and an owned attempt."
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Progress returned', function () { pm.expect(pm.response.json()).to.have.property('bestScore'); });"
+          ] } }]
+        },
+        {
+          "name": "POST /chapters/:slug/lessons/:order/progress - save Challenge",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "x-user-id", "value": "{{userId}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/progress",
+            "body": { "mode": "raw", "raw": "{\"conversationId\":\"{{conversationId}}\"}" },
+            "description": "Scores a completed owned Challenge conversation on the server and saves chapter progress, including test-out when the threshold is met."
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Server score returned', function () { pm.expect(pm.response.json()).to.have.property('score'); });"
           ] } }]
         }
       ]

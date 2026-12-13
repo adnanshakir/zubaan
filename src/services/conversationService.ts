@@ -1,5 +1,7 @@
 import { isValidObjectId, type Types } from 'mongoose';
 import { Conversation } from '../models/Conversation.js';
+import { Chapter } from '../models/Chapter.js';
+import { Lesson } from '../models/Lesson.js';
 import { LessonAttempt } from '../models/LessonAttempt.js';
 import { User } from '../models/User.js';
 import { buildConversationPrompt } from '../prompts/conversationPrompt.js';
@@ -81,10 +83,63 @@ export async function startConversation(userId: Types.ObjectId, input: Conversat
       _id: input.attemptId,
       lessonId: lesson.id,
       userId,
+      source: { $ne: 'chapter' },
     });
     if (!attempt) throw new ApiError(400, 'Attempt does not belong to this lesson and user');
   }
 
+  return createConversationForLesson(userId, lesson, input.attemptId);
+}
+
+export async function startChapterChallengeConversation(
+  userId: Types.ObjectId,
+  slug: string,
+  order: number,
+  attemptId: string,
+) {
+  if (!isValidObjectId(attemptId)) throw new ApiError(400, 'Invalid attemptId');
+  const chapter = await Chapter.findOne({ slug }).select('lessons').lean();
+  const recipe = chapter?.lessons.find((lesson) => lesson.order === order);
+  if (!recipe || recipe.role !== 'challenge' || !recipe.dialogueLessonSlug)
+    throw new ApiError(404, 'Chapter Challenge not found');
+  const dialogue = await Lesson.findOne({ slug: recipe.dialogueLessonSlug }).select('_id').lean();
+  if (!dialogue) throw new ApiError(404, 'Challenge dialogue lesson not found');
+  const attempt = await LessonAttempt.findOne({
+    _id: attemptId,
+    userId,
+    source: 'chapter',
+    role: 'challenge',
+    chapterSlug: slug,
+    lessonOrder: order,
+    lessonId: dialogue._id,
+  });
+  const served = attempt?.chapterLesson as
+    | { lessonId?: string; meta?: { chapterSlug?: string; order?: number; role?: string } }
+    | undefined;
+  if (
+    !attempt ||
+    attempt.completedAt ||
+    served?.lessonId !== dialogue._id.toString() ||
+    served.meta?.chapterSlug !== slug ||
+    served.meta.order !== order ||
+    served.meta.role !== 'challenge'
+  ) {
+    throw new ApiError(400, 'Attempt does not belong to this Challenge and user');
+  }
+  if (await Conversation.exists({ attemptId: attempt._id }))
+    throw new ApiError(409, 'Challenge attempt already has a conversation');
+  const user = await User.findById(userId);
+  if (!user) throw new ApiError(404, 'User not found');
+  const lesson = await getBuiltLesson(dialogue._id.toString(), resolveLang(undefined, user));
+  return createConversationForLesson(userId, lesson, attemptId, { slug, order });
+}
+
+async function createConversationForLesson(
+  userId: Types.ObjectId,
+  lesson: Awaited<ReturnType<typeof getBuiltLesson>>,
+  attemptId?: string,
+  chapter?: { slug: string; order: number },
+) {
   const chat = lesson.chat;
   const opening = chat.turns[0];
   if (!opening) throw new ApiError(400, 'Lesson has no conversation turns');
@@ -93,7 +148,8 @@ export async function startConversation(userId: Types.ObjectId, input: Conversat
   const conversation = await Conversation.create({
     userId,
     lessonId: lesson.id,
-    ...(input.attemptId ? { attemptId: input.attemptId } : {}),
+    ...(attemptId ? { attemptId } : {}),
+    ...(chapter ? { chapterSlug: chapter.slug, lessonOrder: chapter.order } : {}),
     status: 'active',
     messages: [
       {
@@ -112,6 +168,7 @@ export async function startConversation(userId: Types.ObjectId, input: Conversat
     status: conversation.status,
     messages: conversation.messages.map(toConversationMessage),
     turnsRemaining: chat.turns.length * 3,
+    ...(chapter ? { chapterSlug: chapter.slug, lessonOrder: chapter.order } : {}),
   };
 }
 
@@ -424,5 +481,8 @@ export async function getConversation(user: ConversationUser, conversationId: st
     endedAt: conversation.endedAt,
     durationSec: conversation.durationSec,
     feedback,
+    ...(conversation.chapterSlug
+      ? { chapterSlug: conversation.chapterSlug, lessonOrder: conversation.lessonOrder }
+      : {}),
   };
 }

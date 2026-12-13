@@ -14,5 +14,19 @@ export const chapterLessonRequestSchema = z.object({
   }),
   query,
 });
+export const chapterAttemptRequestSchema = chapterLessonRequestSchema;
+export const chapterConversationRequestSchema = z.object({
+  params: chapterLessonRequestSchema.shape.params,
+  body: z.object({ attemptId: z.string().trim().min(1) }),
+});
+export const chapterProgressRequestSchema = z.object({
+  params: chapterLessonRequestSchema.shape.params,
+  body: z.union([
+    z.object({ attemptId: z.string().trim().min(1), score: z.number().int().min(0).max(100) }),
+    z.object({ conversationId: z.string().trim().min(1) }),
+  ]),
+});
+export type ChapterConversationInput = z.infer<typeof chapterConversationRequestSchema>['body'];
+export type ChapterProgressInput = z.infer<typeof chapterProgressRequestSchema>['body'];
 export type ChapterQuery = z.infer<typeof query>;
 export type ChapterLessonParams = z.infer<typeof chapterLessonRequestSchema>['params'];

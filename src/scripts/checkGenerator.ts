@@ -403,12 +403,12 @@ async function checkEndpoints(): Promise<void> {
       console.log(`${label}: ${operations.length} queries (${operations.join(', ') || 'none'}).`);
       return body;
     }
-    const listing = (await request('List cold', '/api/chapters', 3)) as { slug: string }[];
+    const listing = (await request('List cold', '/api/chapters', 4)) as { slug: string }[];
     assert.deepEqual(
       listing.map((chapter) => chapter.slug),
       ['cafe', 'zeta', 'alpha', 'omega'],
     );
-    assert.deepEqual(await request('List warm', '/api/chapters', 2), listing);
+    assert.deepEqual(await request('List warm', '/api/chapters', 3), listing);
     const lesson = await request('Build cold', '/api/chapters/cafe/lessons/2', 6);
     const localized = {
       ...input,
@@ -493,7 +493,7 @@ async function checkEndpoints(): Promise<void> {
     await request('Unsupported language', '/api/chapters?lang=xx', 1, 400);
     await ChapterTranslation.deleteOne({ chapterId: chapter._id });
     await Chapter.updateOne({ _id: chapter._id }, { $set: { version: 'fixture-v4' } });
-    await request('Missing translation', '/api/chapters', 3, 404);
+    await request('Missing translation', '/api/chapters', 4, 404);
     console.log('HTTP checks passed; all measured GET requests issued read-only commands.');
   } finally {
     recording = undefined;

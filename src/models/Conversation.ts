@@ -81,6 +81,8 @@ const conversationSchema = new Schema(
       type: Schema.Types.ObjectId,
       ref: 'LessonAttempt',
     },
+    chapterSlug: { type: String },
+    lessonOrder: { type: Number },
     status: {
       type: String,
       enum: ['active', 'completed', 'abandoned'],
@@ -123,6 +125,10 @@ const conversationSchema = new Schema(
 );
 
 conversationSchema.index({ userId: 1, createdAt: -1 });
+conversationSchema.index(
+  { attemptId: 1 },
+  { unique: true, partialFilterExpression: { chapterSlug: { $exists: true } } },
+);
 
 export type ConversationDocument = InferSchemaType<typeof conversationSchema>;
 

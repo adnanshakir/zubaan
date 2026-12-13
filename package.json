@@ -20,6 +20,8 @@
     "validate:lessons": "tsx src/scripts/validateLessons.ts",
     "validate:chapters": "tsx src/scripts/validateChapters.ts",
     "check:chapter-api": "tsx src/scripts/checkChapterApi.ts",
+    "check:chapter-flow": "tsx src/scripts/checkChapterFlow.ts",
+    "check:legacy-api": "tsx src/scripts/checkLegacyApi.ts",
     "check:chapters": "tsx src/scripts/checkChapters.ts",
     "check:generator": "tsx src/scripts/checkGenerator.ts",
     "bench:tts": "tsx src/scripts/benchTts.ts"
