@@ -2,7 +2,6 @@ import { isValidObjectId, startSession, type Types } from 'mongoose';
 import { Chapter } from '../models/Chapter.js';
 import { ChapterProgress } from '../models/ChapterProgress.js';
 import { Conversation } from '../models/Conversation.js';
-import { Lesson } from '../models/Lesson.js';
 import { LessonAttempt } from '../models/LessonAttempt.js';
 import { env } from '../config/env.js';
 import { applyResult } from '../utils/lesson-path.js';
@@ -175,9 +174,9 @@ export async function saveChallengeProgress(
   conversationId: string,
 ) {
   if (!isValidObjectId(conversationId)) throw new ApiError(400, 'Invalid conversationId');
-  const chapter = await Chapter.findOne({ slug }).select('testOutScore lessons').lean();
+  const chapter = await Chapter.findOne({ slug }).select('testOutScore lessons dialogue').lean();
   const recipe = chapter?.lessons.find((lesson) => lesson.order === order);
-  if (!chapter || !recipe || recipe.role !== 'challenge' || !recipe.dialogueLessonSlug)
+  if (!chapter || !recipe || recipe.role !== 'challenge' || !chapter.dialogue)
     throw new ApiError(404, 'Chapter Challenge not found');
   const conversation = await Conversation.findOne({
     _id: conversationId,
@@ -211,7 +210,7 @@ export async function saveChallengeProgress(
     served.meta.role !== 'challenge' ||
     !Number.isSafeInteger(served.meta.picked) ||
     (served.meta.picked ?? 0) < 1 ||
-    !(await Lesson.exists({ _id: conversation.lessonId, slug: recipe.dialogueLessonSlug }))
+    conversation.lessonId.toString() !== chapter._id.toString()
   ) {
     throw new ApiError(400, 'Challenge attempt does not match the chapter lesson');
   }

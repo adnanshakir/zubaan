@@ -13,11 +13,7 @@ import { ExerciseTranslation } from '../models/ExerciseTranslation.js';
 import { Item } from '../models/Item.js';
 import { ItemTranslation } from '../models/ItemTranslation.js';
 import { LearnerItem } from '../models/LearnerItem.js';
-import { Lesson } from '../models/Lesson.js';
-import { LessonTranslation } from '../models/LessonTranslation.js';
 import { User } from '../models/User.js';
-import { cafeLesson } from '../seed/lessons/cafe/lesson.js';
-import { cafeHi } from '../seed/lessons/cafe/hi.js';
 import {
   compareSlugs,
   exerciseRamp,
@@ -170,6 +166,51 @@ for (const recipe of introductions.chapter.lessons.filter((row) => row.role !== 
     assert.deepEqual(plan.warnings, []);
     console.log(
       `Introductions ${recipe.title}/${learner}: picked ${plan.exercises.length}/${recipe.length}; warnings: none.`,
+    );
+  }
+}
+const directions = chapterSources.find(({ chapter }) => chapter.slug === 'directions')!;
+const directionsHi = directions.translations.hi!;
+const directionsInput: GeneratorInput = {
+  chapter: directions.chapter,
+  recipe: directions.chapter.lessons[0],
+  lang: 'hi',
+  learnerItems: [],
+  items: directions.items.map((item) => ({
+    ...item,
+    sentence: buildItemSentence(item, directionsHi.items[item.slug]),
+  })),
+  pool: directions.exercises.map((exercise) => ({
+    ...exercise,
+    dto: buildExercise(exercise, directionsHi.exercises[exercise.slug]),
+  })),
+};
+for (const recipe of directions.chapter.lessons.filter((row) => row.role !== 'challenge')) {
+  const eligible = directions.exercises.filter(
+    (exercise) =>
+      recipe.exerciseTypes.includes(exercise.type) &&
+      exercise.difficulty >= recipe.difficulty.min &&
+      exercise.difficulty <= recipe.difficulty.max,
+  ).length;
+  console.log(`Directions ${recipe.title}: ${eligible} eligible exercises.`);
+  for (const [learner, learnerItems] of [
+    ['new', []],
+    [
+      'mixed',
+      directions.items.map((item, index) => ({
+        itemSlug: item.slug,
+        strength: index % 2 ? 3 : 1,
+      })),
+    ],
+    ['strong', directions.items.map((item) => ({ itemSlug: item.slug, strength: 5 }))],
+  ] as const) {
+    const value = { ...directionsInput, recipe, learnerItems };
+    assertPlan(value);
+    const plan = selectChapterExercises(value);
+    assert.equal(plan.exercises.length, recipe.length);
+    assert.deepEqual(plan.warnings, []);
+    console.log(
+      `Directions ${recipe.title}/${learner}: picked ${plan.exercises.length}/${recipe.length}; warnings: none.`,
     );
   }
 }
@@ -400,8 +441,6 @@ async function checkEndpoints(): Promise<void> {
         data: tr.exercises[def.slug],
       });
     }
-    const dialogue = await new Lesson({ ...cafeLesson, version: 'fixture-dialogue' }).save();
-    await LessonTranslation.create({ lessonId: dialogue._id, lang: 'hi', data: cafeHi });
     for (const [slug, level, order] of [
       ['zeta', 'beginner', 3],
       ['alpha', 'elementary', 1],
@@ -521,14 +560,14 @@ async function checkEndpoints(): Promise<void> {
         ),
     );
     await Chapter.updateOne({ _id: chapter._id }, { $set: { version: 'fixture-v3' } });
-    const challenge = (await request('Challenge cold', '/api/chapters/cafe/lessons/4', 6)) as {
+    const challenge = (await request('Challenge cold', '/api/chapters/cafe/lessons/4', 5)) as {
       lessonId: string;
       meta: { picked: number; picks: unknown[] };
     };
-    assert.equal(challenge.lessonId, dialogue._id.toString());
+    assert.equal(challenge.lessonId, chapter._id.toString());
     assert.equal(challenge.meta.picked, 6);
     assert.deepEqual(challenge.meta.picks, []);
-    assert.deepEqual(await request('Challenge warm', '/api/chapters/cafe/lessons/4', 5), challenge);
+    assert.deepEqual(await request('Challenge warm', '/api/chapters/cafe/lessons/4', 4), challenge);
     await request('Missing auth', '/api/chapters', 0, 401, false);
     await request('Invalid order', '/api/chapters/cafe/lessons/0', 1, 400);
     await request('Fractional order', '/api/chapters/cafe/lessons/1.5', 1, 400);

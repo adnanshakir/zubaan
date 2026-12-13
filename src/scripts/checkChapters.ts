@@ -36,7 +36,7 @@ sample[0].translations.hi!.exercises = Object.fromEntries(
     sample[0].exercises.some((exercise) => exercise.slug === slug),
   ),
 );
-const sampleResult = validateChapterContent(sample, undefined, { samplePool: true });
+const sampleResult = validateChapterContent(sample, { samplePool: true });
 assert.deepEqual(sampleResult.errors, []);
 assert.equal(sampleResult.warnings.length, 3);
 assert(validateChapterContent(sample).errors.some((error) => error.includes('eligible exercises')));
@@ -59,11 +59,24 @@ invalidContent((copy) => {
   copy[0].exercises[0].chapterSlug = 'missing-chapter';
 }, 'unknown or mismatched chapter');
 invalidContent((copy) => {
-  copy[0].chapter.lessons[3].dialogueLessonSlug = 'missing-dialogue';
-}, 'unknown challenge dialogue');
+  delete copy[0].chapter.dialogue;
+}, 'missing chapter dialogue');
 invalidContent((copy) => {
   copy[0].chapter.lessons[3].length = 5;
 }, 'challenge length');
+invalidContent((copy) => {
+  copy[0].chapter.dialogue!.turns[0].target = '';
+}, 'Too small');
+invalidContent((copy) => {
+  copy[0].chapter.dialogue!.turns[0].hint = '';
+}, 'Too small');
+invalidContent((copy) => {
+  copy[0].chapter.dialogue!.turns[0].alternatives = [];
+  copy[0].chapter.dialogue!.turns[0].knownMistakes = [];
+}, 'Dialogue turn needs an alternative or known mistake');
+invalidContent((copy) => {
+  delete copy[0].translations.hi!.chapter.turns!.t1;
+}, 'missing dialogue hint t1');
 invalidContent((copy) => {
   delete copy.find(({ chapter }) => chapter.slug === 'cafe')!.translations.hi!.exercises[
     'cafe-gap-have'
@@ -211,10 +224,15 @@ assert.deepEqual(
   }),
   [],
 );
-assert.deepEqual(buildChallenge(source.chapter.lessons[3], 'hi'), {
+assert.deepEqual(buildChallenge(source.chapter, translation.chapter), {
   chat: existing.chat,
-  sentences: existing.sentences,
+  sentences: existing.sentences.map(({ id, text }) => ({ id, text })),
 });
+for (const [index, { target, ...turn }] of source.chapter.dialogue!.turns.entries()) {
+  assert.deepEqual(turn, cafeLesson.dialogue.turns[index]);
+  assert.equal(target, cafeLesson.phrases[index].text);
+}
+assert.deepEqual(translation.chapter.turns, cafeHi.turns);
 console.log(
   'Chapter checks passed: models, indexes, defaults, strength boundaries, invalid content, all nine legacy exercise shapes and unchanged café dialogue.',
 );

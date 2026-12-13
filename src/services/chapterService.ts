@@ -1,7 +1,6 @@
 import type { Types } from 'mongoose';
 import { Chapter } from '../models/Chapter.js';
 import { LearnerItem } from '../models/LearnerItem.js';
-import { Lesson } from '../models/Lesson.js';
 import type { UserDocument } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { chapterLessonMeta, generateChapterLesson } from '../utils/chapter-generator.js';
@@ -72,16 +71,13 @@ export async function getChapterLesson(
   const lang = resolveLang(requestedLang, user);
   const row = await Chapter.findOne({ slug }).lean();
   if (!row) throw new ApiError(404, 'Chapter not found');
-  const recipe = chapterSchema.parse(row).lessons.find((recipe) => recipe.order === order);
+  const parsed = chapterSchema.parse(row);
+  const recipe = parsed.lessons.find((recipe) => recipe.order === order);
   if (!recipe) throw new ApiError(404, 'Chapter lesson not found');
   if (recipe.role === 'challenge') {
     const [chapter] = await getChapterTitles([row], lang);
     const localizedRecipe = chapter.lessons.find((recipe) => recipe.order === order)!;
-    const lesson = await Lesson.findOne({ slug: recipe.dialogueLessonSlug })
-      .select('_id dialogue.turns')
-      .lean();
-    if (!lesson) throw new ApiError(404, 'Challenge dialogue lesson not found');
-    const dialogue = lesson.dialogue as { turns?: unknown[] } | undefined;
+    const dialogue = parsed.dialogue;
     if (!dialogue?.turns?.length)
       throw new ApiError(
         500,
@@ -92,9 +88,8 @@ export async function getChapterLesson(
       dialogue.turns.length === recipe.length
         ? []
         : [`Dialogue has ${dialogue.turns.length} turns; recipe requests ${recipe.length}.`];
-    // This is exactly the input to the existing POST /api/conversations flow.
     return {
-      lessonId: lesson._id.toString(),
+      lessonId: row._id.toString(),
       meta: chapterLessonMeta(chapter, localizedRecipe, dialogue.turns.length, warnings),
     };
   }

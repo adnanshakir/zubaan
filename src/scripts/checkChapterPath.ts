@@ -15,7 +15,7 @@ const hi = source.translations.hi!;
 const specs = [
   { slug: 'introductions', level: 'beginner', order: 1 },
   { slug: 'cafe', level: 'beginner', order: 2 },
-  { slug: 'market', level: 'beginner', order: 3 },
+  { slug: 'directions', level: 'beginner', order: 3 },
   { slug: 'office', level: 'elementary', order: 1 },
   { slug: 'interview', level: 'intermediate', order: 1 },
 ] as const;
@@ -56,10 +56,10 @@ assert.equal(oneDone.chapterPath.currentChapterSlug, 'cafe');
 const cafePassed = source.chapter.lessons.map((lesson) => row('cafe', lesson.order));
 const twoDone = computeChapterPath(chapters, [...introductionsPassed, ...cafePassed], 'beginner');
 assert.equal(twoDone.items[2].status, 'available');
-assert.equal(twoDone.chapterPath.currentChapterSlug, 'market');
+assert.equal(twoDone.chapterPath.currentChapterSlug, 'directions');
 const tested = computeChapterPath(
   chapters,
-  [...introductionsPassed, ...cafePassed, row('market', 4, true, true)],
+  [...introductionsPassed, ...cafePassed, row('directions', 4, true, true)],
   'beginner',
 );
 assert.equal(tested.items[2].status, 'completed');
@@ -231,7 +231,7 @@ async function run() {
     );
     await ChapterProgress.create({
       userId: beginner._id,
-      chapterSlug: 'market',
+      chapterSlug: 'directions',
       lessonOrder: 4,
       passed: true,
       testedOut: true,

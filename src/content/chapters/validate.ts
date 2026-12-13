@@ -1,6 +1,3 @@
-import { lessonSources } from '../../seed/lessons/index.js';
-import { validateAuthoring, validateLesson } from '../../seed/lessons/validate.js';
-import { buildLesson } from '../../seed/lessons/build.js';
 import {
   chapterSchema,
   chapterTranslationDataSchema,
@@ -13,7 +10,6 @@ import { buildChallenge, buildExercise } from './build.js';
 
 export function validateChapterContent(
   sources: readonly ChapterSource[],
-  dialogues = lessonSources,
   options: { samplePool?: boolean } = {},
 ): { errors: string[]; warnings: string[] } {
   const errors: string[] = [];
@@ -138,20 +134,26 @@ export function validateChapterContent(
     }
     for (const recipe of chapter.lessons) {
       if (recipe.role === 'challenge') {
-        const dialogue = dialogues.find(({ def }) => def.slug === recipe.dialogueLessonSlug);
+        const dialogue = chapter.dialogue;
         if (!dialogue) {
-          errors.push(`${chapter.slug}: unknown challenge dialogue ${recipe.dialogueLessonSlug}`);
+          errors.push(`${chapter.slug}: missing chapter dialogue`);
           continue;
         }
-        if (dialogue.def.dialogue.turns.length !== recipe.length)
+        if (dialogue.turns.length !== recipe.length)
           errors.push(`${chapter.slug}: challenge length differs from dialogue turns`);
         for (const lang of Object.keys(source.translations)) {
           try {
-            const tr = dialogue.translations[lang];
+            const tr = Object.values(source.translations).find((value) => value?.lang === lang);
             if (!tr) throw new Error(`Missing challenge translation ${lang}`);
-            errors.push(...validateAuthoring(dialogue.def, tr));
-            errors.push(...validateLesson(buildLesson(dialogue.def, tr)));
-            buildChallenge(recipe, lang, dialogues);
+            for (const turn of dialogue.turns) {
+              if (!tr.chapter.turns?.[turn.id]?.hint)
+                errors.push(`${chapter.slug}/${lang}: missing dialogue hint ${turn.id}`);
+            }
+            for (const id of Object.keys(tr.chapter.turns ?? {})) {
+              if (!dialogue.turns.some((turn) => turn.id === id))
+                errors.push(`${chapter.slug}/${lang}: unknown dialogue hint ${id}`);
+            }
+            buildChallenge(chapter, tr.chapter);
           } catch (error) {
             errors.push(
               `${chapter.slug}: ${error instanceof Error ? error.message : 'Invalid challenge'}`,

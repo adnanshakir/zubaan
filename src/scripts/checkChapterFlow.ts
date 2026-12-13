@@ -9,22 +9,64 @@ import { LearnerItem } from '../models/LearnerItem.js';
 import { ChapterProgress } from '../models/ChapterProgress.js';
 import { Conversation } from '../models/Conversation.js';
 import { Chapter } from '../models/Chapter.js';
+import { ChapterTranslation } from '../models/ChapterTranslation.js';
+import { Item } from '../models/Item.js';
+import { ItemTranslation } from '../models/ItemTranslation.js';
+import { Exercise } from '../models/Exercise.js';
+import { ExerciseTranslation } from '../models/ExerciseTranslation.js';
+import { chapterSources } from '../content/chapters/index.js';
+import { cafeLesson } from '../seed/lessons/cafe/lesson.js';
+import { cafeHi } from '../seed/lessons/cafe/hi.js';
+import { Lesson } from '../models/Lesson.js';
+import { buildLesson } from '../seed/lessons/build.js';
+import { stepScript } from '../utils/scripted-lesson.js';
+import { buildFeedback } from '../services/feedbackService.js';
 
 async function run() {
+  const testDatabase = `jcf_${process.pid}_${Date.now().toString(36)}`;
   await mongoose.connect(env.MONGODB_URI, {
+    dbName: testDatabase,
+    autoCreate: false,
+    autoIndex: false,
     serverSelectionTimeoutMS: 5000,
     monitorCommands: true,
   });
   let recording: string[] | undefined;
-  mongoose.connection.getClient().on('commandStarted', (event) => {
-    if (recording)
-      recording.push(
-        `${event.commandName}:${String(event.command.update ?? event.command.find ?? event.command.insert ?? '')}`,
-      );
-  });
-  const users: mongoose.Types.ObjectId[] = [];
-  const server = app.listen(0, '127.0.0.1');
+  let server: ReturnType<typeof app.listen> | undefined;
+  let ownsDatabase = false;
   try {
+    assert.equal((await mongoose.connection.db!.listCollections().toArray()).length, 0);
+    ownsDatabase = true;
+    for (const source of chapterSources) {
+      const chapter = await Chapter.create({ ...source.chapter, version: 'flow-fixture' });
+      for (const tr of Object.values(source.translations))
+        await ChapterTranslation.create({
+          chapterId: chapter._id,
+          lang: tr.lang,
+          data: tr.chapter,
+        });
+      for (const def of source.items) {
+        const item = await Item.create(def);
+        for (const tr of Object.values(source.translations))
+          await ItemTranslation.create({ item: item._id, lang: tr.lang, text: tr.items[def.slug] });
+      }
+      for (const def of source.exercises) {
+        const exercise = await Exercise.create(def);
+        for (const tr of Object.values(source.translations))
+          await ExerciseTranslation.create({
+            exerciseId: exercise._id,
+            lang: tr.lang,
+            data: tr.exercises[def.slug],
+          });
+      }
+    }
+    mongoose.connection.getClient().on('commandStarted', (event) => {
+      if (recording)
+        recording.push(
+          `${event.commandName}:${String(event.command.update ?? event.command.find ?? event.command.insert ?? '')}`,
+        );
+    });
+    server = app.listen(0, '127.0.0.1');
     await once(server, 'listening');
     const address = server.address();
     assert(address && typeof address !== 'string');
@@ -47,7 +89,6 @@ async function run() {
       goal: 'daily_conversation',
       placement: { selfReported: 'beginner' },
     });
-    users.push(user._id, other._id, testoutUser._id);
     async function request(
       userId: mongoose.Types.ObjectId,
       path: string,
@@ -438,23 +479,173 @@ async function run() {
     assert.equal(completedChapter.completed, true);
     assert.equal(completedChapter.testedOut, true);
     assert(completedChapter.lessons.slice(0, -1).every((row) => row.status !== 'completed'));
+    assert.equal(
+      await Lesson.countDocuments(),
+      0,
+      'Chapter Challenges need no seeded legacy lesson',
+    );
+    const exactUser = await User.create({
+      nativeLanguage: 'hi',
+      level: 'beginner',
+      goal: 'daily_conversation',
+      placement: { selfReported: 'beginner' },
+    });
+    const mistakeUser = await User.create({
+      nativeLanguage: 'hi',
+      level: 'beginner',
+      goal: 'daily_conversation',
+      placement: { selfReported: 'beginner' },
+    });
+    const directionsExactUser = await User.create({
+      nativeLanguage: 'hi',
+      level: 'beginner',
+      goal: 'daily_conversation',
+      placement: { selfReported: 'beginner' },
+    });
+    const directionsMistakeUser = await User.create({
+      nativeLanguage: 'hi',
+      level: 'beginner',
+      goal: 'daily_conversation',
+      placement: { selfReported: 'beginner' },
+    });
+    const oldCafe = buildLesson(cafeLesson, cafeHi);
+    async function playChallenge(
+      slug: string,
+      playerId: mongoose.Types.ObjectId,
+      knownMistake: boolean,
+    ) {
+      const source = chapterSources.find((row) => row.chapter.slug === slug)!;
+      const dialogue = source.chapter.dialogue!;
+      const path = `/chapters/${slug}/lessons/4`;
+      const attempt = await request(playerId, `${path}/attempts`, 'POST');
+      assert.equal(attempt.status, 201);
+      const served = attempt.body.lesson as { lessonId: string; meta: { picked: number } };
+      assert.equal(served.meta.picked, 6);
+      assert.equal(served.lessonId, (await Chapter.findOne({ slug }))!._id.toString());
+      const started = await request(playerId, `${path}/conversations`, 'POST', {
+        attemptId: attempt.body.attemptId,
+      });
+      assert.equal(started.status, 201);
+      assert.equal(started.body.chapterSlug, slug);
+      assert.equal((started.body.messages as { text: string }[])[0].text, dialogue.turns[0].ai);
+      assert(!started.commands.some((command) => command.includes('lessons')));
+      console.log(
+        `${slug} Challenge start: ${started.commands.length} DB commands (${started.commands.join(', ')}).`,
+      );
+      const id = started.body.conversationId as string;
+      let oldState = { turnIndex: 0, attempts: 0 };
+      for (const [index, turn] of dialogue.turns.entries()) {
+        const mistake =
+          slug === 'cafe'
+            ? { index: 4, answer: 'How much it is?' }
+            : slug === 'directions'
+              ? { index: 4, answer: 'It is near by the bank.' }
+              : { index: 2, answer: 'I stay in Delhi.' };
+        const answer = knownMistake && index === mistake.index ? mistake.answer : turn.target;
+        const response = await request(playerId, `/conversations/${id}/turns`, 'POST', {
+          text: answer,
+        });
+        assert.equal(response.status, 200);
+        assert(!response.commands.some((command) => command.includes('lessons')));
+        if (slug === 'cafe') {
+          const expected = stepScript(oldCafe.chat, oldCafe.sentences, oldState, answer);
+          oldState = expected.state;
+          assert.equal(response.body.reply, expected.reply);
+          assert.equal(response.body.endConversation, expected.finished);
+          assert.equal(response.body.revealHint, expected.revealHint);
+          assert.equal(response.body.corrected, expected.check.corrected);
+          assert.equal(response.body.explanation, expected.check.explanation);
+          assert.equal(response.body.mistakeType, expected.check.mistakeType);
+          assert.equal(response.body.hasMistake, Boolean(expected.check.corrected));
+          assert.deepEqual(response.body.progress, {
+            current: Math.min(expected.state.turnIndex + 1, 6),
+            total: 6,
+          });
+        }
+        if (knownMistake && answer !== turn.target) {
+          assert.equal(response.body.hasMistake, true);
+          assert.equal(typeof response.body.corrected, 'string');
+          assert((response.body.corrected as string).length > 0);
+          assert.equal(
+            response.body.explanation,
+            slug === 'cafe'
+              ? 'In a question, the verb comes before "it": "How much is it?".'
+              : slug === 'directions'
+                ? 'Say "next to the bank" without "near by".'
+                : 'Use "live" for your home: "I live in Delhi".',
+          );
+        }
+        assert.equal(response.body.endConversation, index === 5);
+        if (index === 0 && !knownMistake)
+          console.log(
+            `${slug} sample start/turn: ${JSON.stringify({
+              opening: (started.body.messages as { text: string }[])[0].text,
+              answer,
+              reply: response.body.reply,
+              progress: response.body.progress,
+              hasMistake: response.body.hasMistake,
+            })}`,
+          );
+      }
+      const summary = await request(playerId, `/conversations/${id}/end`, 'POST');
+      assert.equal(summary.status, 200);
+      assert.equal(summary.body.status, 'completed');
+      assert.equal((summary.body.feedback as { userTurns: number }).userTurns, 6);
+      if (slug === 'cafe') {
+        const storedConversation = await Conversation.findById(id).lean();
+        assert(storedConversation);
+        assert.deepEqual(
+          summary.body.feedback,
+          buildFeedback(
+            storedConversation.messages,
+            oldCafe.sentences.map((sentence) => sentence.text),
+            storedConversation.durationSec ?? null,
+          ),
+        );
+      }
+      const progress = await request(playerId, `${path}/progress`, 'POST', { conversationId: id });
+      assert.equal(progress.status, 200);
+      assert.equal(progress.body.score, knownMistake ? 95 : 100);
+      assert.equal(progress.body.testedOut, true);
+      console.log(
+        `${slug} ${knownMistake ? 'known mistake' : 'exact'}: score ${progress.body.score}, tested out.`,
+      );
+    }
+    await playChallenge('introductions', exactUser._id, false);
+    await playChallenge('introductions', mistakeUser._id, true);
+    await playChallenge('cafe', exactUser._id, false);
+    await playChallenge('cafe', mistakeUser._id, true);
+    for (const playerId of [directionsExactUser._id, directionsMistakeUser._id]) {
+      for (const prerequisite of ['introductions', 'cafe']) {
+        for (const lesson of chapterSources.find((row) => row.chapter.slug === prerequisite)!
+          .chapter.lessons) {
+          await ChapterProgress.create({
+            userId: playerId,
+            chapterSlug: prerequisite,
+            lessonOrder: lesson.order,
+            passed: true,
+          });
+        }
+      }
+    }
+    await playChallenge('directions', directionsExactUser._id, false);
+    await playChallenge('directions', directionsMistakeUser._id, true);
     console.log(
-      'Chapter flow passed: snapshot, batched memory, retry, idempotency, fallback, Challenge pass/test-out, ownership.',
+      'Chapter flow passed: snapshot, batched memory, retry, idempotency, ownership and three scripted Challenges.',
     );
   } finally {
-    await Promise.all([
-      LessonAttempt.deleteMany({ userId: { $in: users } }),
-      LearnerItem.deleteMany({ userId: { $in: users } }),
-      ChapterProgress.deleteMany({ userId: { $in: users } }),
-      Conversation.deleteMany({ userId: { $in: users } }),
-    ]);
-    await User.deleteMany({ _id: { $in: users } });
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    const activeServer = server;
+    if (activeServer) await new Promise<void>((resolve) => activeServer.close(() => resolve()));
+    if (ownsDatabase) {
+      assert.equal(mongoose.connection.name, testDatabase);
+      await mongoose.connection.dropDatabase();
+      console.log('Deleted the isolated chapter flow test database.');
+    }
     await mongoose.disconnect();
   }
 }
 
-run().catch(() => {
-  console.error('Chapter flow check failed. Check seeded content and database access.');
+run().catch((error: unknown) => {
+  console.error('Chapter flow check failed.', error);
   process.exitCode = 1;
 });

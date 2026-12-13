@@ -8,6 +8,138 @@ export const introductionsChapter: ChapterDef = {
   order: 1,
   hintsDefault: true,
   testOutScore: 80,
+  dialogue: {
+    aiRole: 'Meera, a new neighbour',
+    userRole: 'Ravi, her neighbour',
+    situation: 'Meera has just moved in next door and introduces herself to Ravi.',
+    goal: 'Introduce yourself, answer basic questions and respond politely.',
+    turns: [
+      {
+        id: 't1',
+        ai: "Hello! I'm Meera. I've just moved in next door. What's your name?",
+        target: "Hi, I'm Ravi. Nice to meet you.",
+        alternatives: [
+          "Hello, I'm Ravi. Nice to meet you.",
+          'Hi, my name is Ravi. Nice to meet you.',
+          "I'm Ravi. Nice to meet you.",
+        ],
+        hint: 'Tell Meera your name and say it is nice to meet her.',
+        repeat: "Sorry, what's your name?",
+        knownMistakes: [
+          {
+            wrong: 'Myself Ravi.',
+            explanation: 'In English, say "I\'m Ravi".',
+            type: 'grammar',
+          },
+          {
+            wrong: 'I am Ravi only.',
+            explanation: 'In English, say "I\'m Ravi".',
+            type: 'word_choice',
+          },
+        ],
+      },
+      {
+        id: 't2',
+        ai: 'Nice to meet you too, Ravi! Where are you from?',
+        target: "I'm from Pune.",
+        alternatives: ['I am from Pune.', 'I come from Pune.'],
+        hint: 'Say that you are from Pune.',
+        repeat: 'Sorry, where are you from?',
+        knownMistakes: [
+          {
+            wrong: 'I am belonging to Pune.',
+            explanation: 'Say "I\'m from Pune" to name your home city.',
+            type: 'grammar',
+          },
+          {
+            wrong: 'I am from Pune only.',
+            explanation: 'Say "I\'m from Pune" without "only".',
+            type: 'word_choice',
+          },
+        ],
+      },
+      {
+        id: 't3',
+        ai: 'Lovely. And where do you live now?',
+        target: 'I live in Delhi.',
+        alternatives: ["I'm living in Delhi.", 'I live in Delhi now.'],
+        hint: 'Say that you live in Delhi now.',
+        repeat: 'Sorry, where do you live now?',
+        knownMistakes: [
+          {
+            wrong: 'I stay in Delhi.',
+            explanation: 'Use "live" for your home: "I live in Delhi".',
+            type: 'word_choice',
+          },
+          {
+            wrong: 'I am staying in Delhi.',
+            explanation: 'Use "I live in Delhi" for your home.',
+            type: 'word_choice',
+          },
+        ],
+      },
+      {
+        id: 't4',
+        ai: 'And what do you do, Ravi?',
+        target: 'I work as a teacher.',
+        alternatives: ["I'm a teacher.", 'I am a teacher.'],
+        hint: 'Tell Meera that you are a teacher.',
+        repeat: 'Sorry, what do you do?',
+        knownMistakes: [
+          {
+            wrong: 'I work like a teacher.',
+            explanation: 'Use "as" to name your job: "I work as a teacher".',
+            type: 'preposition',
+          },
+        ],
+      },
+      {
+        id: 't5',
+        ai: "I'm a nurse at the hospital on Park Road, just past the station.",
+        target: 'Sorry, could you say that again, please?',
+        alternatives: [
+          'Sorry, could you repeat that, please?',
+          'Could you say that again, please?',
+          'Sorry, can you say that again, please?',
+        ],
+        hint: 'Ask Meera politely to say that again.',
+        repeat: "Sorry, I didn't catch that. What would you like to ask?",
+        knownMistakes: [
+          {
+            wrong: 'Say again, please.',
+            explanation: 'Ask politely: "Could you say that again, please?"',
+            type: 'grammar',
+          },
+          {
+            wrong: 'Please say once more.',
+            explanation: 'Ask politely: "Could you say that again, please?"',
+            type: 'word_choice',
+          },
+        ],
+      },
+      {
+        id: 't6',
+        ai: "I said I'm a nurse at the hospital. Well, it was lovely to meet you!",
+        target: 'Nice to meet you too.',
+        alternatives: ['Nice to meet you too, Meera.', 'It was lovely to meet you too.'],
+        hint: 'Say politely that it was nice to meet Meera too.',
+        repeat: 'It was lovely to meet you. What would you say back?',
+        knownMistakes: [
+          {
+            wrong: 'Same to you.',
+            explanation: 'Say "Nice to meet you too" here.',
+            type: 'word_choice',
+          },
+          {
+            wrong: 'Me also.',
+            explanation: 'Say "Nice to meet you too" here.',
+            type: 'grammar',
+          },
+        ],
+      },
+    ],
+    closingLine: 'See you around, Ravi!',
+  },
   lessons: [
     {
       order: 1,
@@ -40,7 +172,6 @@ export const introductionsChapter: ChapterDef = {
       length: 6,
       exerciseTypes: [],
       difficulty: { min: 2, max: 4 },
-      dialogueLessonSlug: 'introduce-yourself-to-a-new-neighbour',
     },
   ],
 };

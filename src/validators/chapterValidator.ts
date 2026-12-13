@@ -43,28 +43,50 @@ const fourWords = text.refine(
 );
 const choice = { options, correct: text, explanation: text };
 
-export const chapterDialogueSchema = z.strictObject({
-  aiRole: text,
-  userRole: text,
-  situation: text,
-  goal: text,
-  turns: z.array(z.strictObject({
-    id: contentSlugSchema,
-    ai: text,
-    phraseId: contentSlugSchema.optional(),
-    target: text,
-    alternatives: z.array(text).optional(),
-    hint: text,
-    repeat: text,
-    knownMistakes: z.array(z.strictObject({
-      wrong: text,
-      explanation: text,
-      type: z.enum(['grammar', 'tense', 'preposition', 'word_choice']),
-    })).optional(),
-    free: z.boolean().optional(),
-  })).length(6),
-  closingLine: text,
-});
+export const chapterDialogueSchema = z
+  .strictObject({
+    aiRole: text,
+    userRole: text,
+    situation: text,
+    goal: text,
+    turns: z
+      .array(
+        z.strictObject({
+          id: contentSlugSchema,
+          ai: text,
+          phraseId: contentSlugSchema.optional(),
+          target: text,
+          alternatives: z.array(text).optional(),
+          hint: text,
+          repeat: text,
+          knownMistakes: z
+            .array(
+              z.strictObject({
+                wrong: text,
+                explanation: text,
+                type: z.enum(['grammar', 'tense', 'preposition', 'word_choice']),
+              }),
+            )
+            .optional(),
+          free: z.boolean().optional(),
+        }),
+      )
+      .length(6),
+    closingLine: text,
+  })
+  .superRefine((dialogue, ctx) => {
+    const ids = dialogue.turns.map((turn) => turn.id);
+    if (new Set(ids).size !== ids.length)
+      ctx.addIssue({ code: 'custom', path: ['turns'], message: 'Duplicate dialogue turn IDs' });
+    for (const [index, turn] of dialogue.turns.entries()) {
+      if (!turn.alternatives?.length && !turn.knownMistakes?.length)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['turns', index],
+          message: 'Dialogue turn needs an alternative or known mistake',
+        });
+    }
+  });
 
 // Only native-language fields are removed from the existing exercise payloads.
 // buildExercise restores their legacy names (including hi) for the current renderer.

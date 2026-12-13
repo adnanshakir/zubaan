@@ -1,13 +1,14 @@
 import { isValidObjectId, type Types } from 'mongoose';
 import { Conversation } from '../models/Conversation.js';
 import { Chapter } from '../models/Chapter.js';
-import { Lesson } from '../models/Lesson.js';
+import { ChapterTranslation } from '../models/ChapterTranslation.js';
 import { LessonAttempt } from '../models/LessonAttempt.js';
 import { User } from '../models/User.js';
 import { buildConversationPrompt } from '../prompts/conversationPrompt.js';
 import { synthesizeSpeechToStoredAudio } from './speechService.js';
 import type { UserDocument } from '../models/User.js';
 import type { Level } from '../types/content.js';
+import type { Language } from '../types/content.js';
 import { ApiError } from '../utils/ApiError.js';
 import { logger } from '../utils/logger.js';
 import type {
@@ -24,6 +25,8 @@ import { stepScript, type ScriptState } from '../utils/scripted-lesson.js';
 import { getBuiltLesson, resolveLang } from './lessonBuilder.js';
 import { assertLessonUnlocked, type ProgressUser } from './progressService.js';
 import { assertChapterUnlocked } from './chapterService.js';
+import { buildChallenge } from '../content/chapters/build.js';
+import type { Chat, Sentence } from '../seed/lessons/types.js';
 
 type ConversationMessage = {
   role: 'user' | 'ai';
@@ -102,12 +105,11 @@ export async function startChapterChallengeConversation(
   const user = await User.findById(userId);
   if (!user) throw new ApiError(404, 'User not found');
   await assertChapterUnlocked(user, slug);
-  const chapter = await Chapter.findOne({ slug }).select('lessons').lean();
+  const chapter = await Chapter.findOne({ slug }).lean();
   const recipe = chapter?.lessons.find((lesson) => lesson.order === order);
-  if (!recipe || recipe.role !== 'challenge' || !recipe.dialogueLessonSlug)
+  if (!chapter || !recipe || recipe.role !== 'challenge')
     throw new ApiError(404, 'Chapter Challenge not found');
-  const dialogue = await Lesson.findOne({ slug: recipe.dialogueLessonSlug }).select('_id').lean();
-  if (!dialogue) throw new ApiError(404, 'Challenge dialogue lesson not found');
+  if (!chapter.dialogue) throw new ApiError(500, 'Chapter Challenge has no dialogue');
   const attempt = await LessonAttempt.findOne({
     _id: attemptId,
     userId,
@@ -115,7 +117,7 @@ export async function startChapterChallengeConversation(
     role: 'challenge',
     chapterSlug: slug,
     lessonOrder: order,
-    lessonId: dialogue._id,
+    lessonId: chapter._id,
   });
   const served = attempt?.chapterLesson as
     | { lessonId?: string; meta?: { chapterSlug?: string; order?: number; role?: string } }
@@ -123,7 +125,7 @@ export async function startChapterChallengeConversation(
   if (
     !attempt ||
     attempt.completedAt ||
-    served?.lessonId !== dialogue._id.toString() ||
+    served?.lessonId !== chapter._id.toString() ||
     served.meta?.chapterSlug !== slug ||
     served.meta.order !== order ||
     served.meta.role !== 'challenge'
@@ -132,13 +134,45 @@ export async function startChapterChallengeConversation(
   }
   if (await Conversation.exists({ attemptId: attempt._id }))
     throw new ApiError(409, 'Challenge attempt already has a conversation');
-  const lesson = await getBuiltLesson(dialogue._id.toString(), resolveLang(undefined, user));
-  return createConversationForLesson(userId, lesson, attemptId, { slug, order });
+  const lang = resolveLang(undefined, user);
+  const translation = await ChapterTranslation.findOne({
+    chapterId: chapter._id,
+    lang: lang as Language,
+  }).lean();
+  if (!translation)
+    throw new ApiError(404, 'Chapter content translation not found', 'TRANSLATION_NOT_FOUND');
+  const script = buildChallenge(chapter, translation.data);
+  return createConversationForLesson(userId, { id: chapter._id.toString(), ...script }, attemptId, {
+    slug,
+    order,
+  });
+}
+
+type ConversationScript = {
+  id: string;
+  chat: Chat;
+  sentences: readonly Pick<Sentence, 'id' | 'text'>[];
+};
+
+async function getChapterScript(
+  chapterId: Types.ObjectId,
+  slug: string,
+  lang: string,
+): Promise<ConversationScript> {
+  const chapter = await Chapter.findById(chapterId).lean();
+  if (!chapter || chapter.slug !== slug) throw new ApiError(404, 'Chapter Challenge not found');
+  const translation = await ChapterTranslation.findOne({
+    chapterId: chapter._id,
+    lang: lang as Language,
+  }).lean();
+  if (!translation)
+    throw new ApiError(404, 'Chapter content translation not found', 'TRANSLATION_NOT_FOUND');
+  return { id: chapter._id.toString(), ...buildChallenge(chapter, translation.data) };
 }
 
 async function createConversationForLesson(
   userId: Types.ObjectId,
-  lesson: Awaited<ReturnType<typeof getBuiltLesson>>,
+  lesson: ConversationScript,
   attemptId?: string,
   chapter?: { slug: string; order: number },
 ) {
@@ -215,10 +249,13 @@ export async function takeConversationTurn(
 ) {
   const existingConversation = await findOwnedConversation(user._id, conversationId);
 
-  const lesson = await getBuiltLesson(
-    existingConversation.lessonId.toString(),
-    resolveLang(undefined, user),
-  );
+  const lesson = existingConversation.chapterSlug
+    ? await getChapterScript(
+        existingConversation.lessonId,
+        existingConversation.chapterSlug,
+        resolveLang(undefined, user),
+      )
+    : await getBuiltLesson(existingConversation.lessonId.toString(), resolveLang(undefined, user));
 
   const chat = lesson.chat;
   const maxTurns = chat.turns.length * 3;

@@ -1,11 +1,11 @@
-import { buildLesson } from '../../seed/lessons/build.js';
-import { lessonSources } from '../../seed/lessons/index.js';
-import type { Exercise, LessonContent, Sentence } from '../../seed/lessons/types.js';
+import type { Chat, Exercise, Sentence } from '../../seed/lessons/types.js';
 import {
+  chapterSchema,
+  chapterTranslationDataSchema,
   exerciseSchema,
   exerciseTranslationDataSchema,
 } from '../../validators/chapterValidator.js';
-import type { ChapterDef, ExerciseDef, ExerciseTranslationData, ItemDef } from './authoring.js';
+import type { ExerciseDef, ExerciseTranslationData, ItemDef } from './authoring.js';
 
 function required(value: string | undefined, key: string): string {
   if (!value) throw new Error(`Missing translation: ${key}`);
@@ -101,15 +101,33 @@ export function buildItemSentence(item: ItemDef, translation: string): Sentence 
 }
 
 export function buildChallenge(
-  recipe: ChapterDef['lessons'][number],
-  lang: string,
-  sources = lessonSources,
-): Pick<LessonContent, 'chat' | 'sentences'> {
-  const source = sources.find(({ def }) => def.slug === recipe.dialogueLessonSlug);
-  if (recipe.role !== 'challenge' || !source)
-    throw new Error(`Unknown challenge dialogue: ${recipe.dialogueLessonSlug}`);
-  const translation = source.translations[lang];
-  if (!translation) throw new Error(`Missing challenge translation: ${lang}`);
-  const lesson = buildLesson(source.def, translation);
-  return { chat: lesson.chat, sentences: lesson.sentences };
+  chapterDef: unknown,
+  translationData: unknown,
+): { chat: Chat; sentences: Pick<Sentence, 'id' | 'text'>[] } {
+  const chapter = chapterSchema.parse(chapterDef);
+  const tr = chapterTranslationDataSchema.parse(translationData);
+  const dialogue = chapter.dialogue;
+  if (!dialogue) throw new Error(`Missing chapter dialogue: ${chapter.slug}`);
+  return {
+    chat: {
+      aiRole: dialogue.aiRole,
+      userRole: dialogue.userRole,
+      situation: dialogue.situation,
+      goal: dialogue.goal,
+      turns: dialogue.turns.map((turn) => {
+        const nativeHint = required(tr.turns?.[turn.id]?.hint, `${chapter.slug}.${turn.id}.hint`);
+        return {
+          ai: turn.ai,
+          sentenceId: turn.phraseId ?? turn.id,
+          alternatives: turn.alternatives,
+          hint: { en: turn.hint, hi: nativeHint, native: nativeHint },
+          repeat: turn.repeat,
+          knownMistakes: turn.knownMistakes,
+          free: turn.free,
+        };
+      }),
+      closingLine: dialogue.closingLine,
+    },
+    sentences: dialogue.turns.map((turn) => ({ id: turn.phraseId ?? turn.id, text: turn.target })),
+  };
 }
