@@ -48,6 +48,20 @@ const input: GeneratorInput = {
 function assertPlan(value: GeneratorInput): void {
   const original = structuredClone(value);
   const plan = selectChapterExercises(value);
+  const lesson = generateChapterLesson(value);
+  assert.deepEqual(
+    lesson.meta.picks,
+    plan.exercises.map((exercise) => ({
+      exerciseSlug: exercise.slug,
+      type: exercise.type,
+      difficulty: exercise.difficulty,
+      itemSlugs: exercise.itemSlugs,
+    })),
+  );
+  assert.deepEqual(
+    lesson.meta.picks.map((pick) => pick.exerciseSlug),
+    lesson.stages.flatMap((stage) => stage.exercises.map((exercise) => exercise.id)),
+  );
   assert(plan.exercises.length <= value.recipe.length);
   assert(plan.exercises.length <= value.pool.length);
   assert.equal(
@@ -465,10 +479,11 @@ async function checkEndpoints(): Promise<void> {
     await Chapter.updateOne({ _id: chapter._id }, { $set: { version: 'fixture-v3' } });
     const challenge = (await request('Challenge cold', '/api/chapters/cafe/lessons/4', 4)) as {
       lessonId: string;
-      meta: { picked: number };
+      meta: { picked: number; picks: unknown[] };
     };
     assert.equal(challenge.lessonId, dialogue._id.toString());
     assert.equal(challenge.meta.picked, 6);
+    assert.deepEqual(challenge.meta.picks, []);
     assert.deepEqual(await request('Challenge warm', '/api/chapters/cafe/lessons/4', 3), challenge);
     await request('Missing auth', '/api/chapters', 0, 401, false);
     await request('Invalid order', '/api/chapters/cafe/lessons/0', 1, 400);

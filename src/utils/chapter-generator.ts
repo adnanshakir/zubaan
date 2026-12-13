@@ -162,6 +162,7 @@ export function chapterLessonMeta(
   recipe: Recipe,
   picked: number,
   warnings: string[],
+  exercises: readonly PoolExercise[] = [],
 ) {
   return {
     chapterSlug: chapter.slug,
@@ -172,6 +173,12 @@ export function chapterLessonMeta(
     requested: recipe.length,
     picked,
     warnings,
+    picks: exercises.map((exercise) => ({
+      exerciseSlug: exercise.slug,
+      type: exercise.type,
+      difficulty: exercise.difficulty,
+      itemSlugs: [...exercise.itemSlugs],
+    })),
   };
 }
 
@@ -208,6 +215,12 @@ export function generateChapterLesson(input: GeneratorInput) {
     lang: input.lang,
     sentences,
     stages,
-    meta: chapterLessonMeta(input.chapter, input.recipe, plan.exercises.length, plan.warnings),
+    meta: chapterLessonMeta(
+      input.chapter,
+      input.recipe,
+      plan.exercises.length,
+      plan.warnings,
+      plan.exercises,
+    ),
   };
 }
