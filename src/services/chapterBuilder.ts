@@ -140,3 +140,53 @@ export async function getChapterContent(row: ChapterRow, lang: string): Promise<
   remember(chapters, row, lang, chapter);
   return remember(bundles, row, lang, { chapter, pool, items });
 }
+
+const reviewBundles = new Map<
+  string,
+  { value: { pool: PoolExercise[]; items: PoolItem[] }; expiresAt: number }
+>();
+
+export async function getReviewContent(
+  exerciseRows: Array<{ _id: Types.ObjectId; slug: string; updatedAt?: Date }>,
+  lang: string,
+): Promise<{ pool: PoolExercise[]; items: PoolItem[] }> {
+  const cacheKey = `${lang}:${exerciseRows
+    .map((row) => `${row._id}:${row.updatedAt?.getTime() ?? 0}`)
+    .sort()
+    .join(',')}`;
+  const hit = reviewBundles.get(cacheKey);
+  if (hit && hit.expiresAt > Date.now()) return hit.value;
+  const definitions = exerciseRows.map((row) => exerciseSchema.parse(row));
+  const itemSlugs = [...new Set(definitions.flatMap((exercise) => exercise.itemSlugs))];
+  const itemRows = await Item.find({ slug: { $in: itemSlugs } }).lean();
+  if (itemRows.length !== itemSlugs.length)
+    throw new ApiError(500, 'Review references missing items', 'INVALID_CHAPTER_CONTENT');
+  const translations = await ItemTranslation.aggregate<TranslationRow>([
+    { $match: { item: { $in: itemRows.map((item) => item._id) }, lang } },
+    { $project: { _id: 0, kind: { $literal: 'item' }, ref: '$item', text: 1 } },
+    {
+      $unionWith: {
+        coll: ExerciseTranslation.collection.name,
+        pipeline: [
+          { $match: { exerciseId: { $in: exerciseRows.map((row) => row._id) }, lang } },
+          { $project: { _id: 0, kind: { $literal: 'exercise' }, ref: '$exerciseId', data: 1 } },
+        ],
+      },
+    },
+  ]);
+  const byId = new Map(translations.map((tr) => [`${tr.kind}:${tr.ref}`, tr]));
+  const pool = definitions.map((def, index) => {
+    const data = byId.get(`exercise:${exerciseRows[index]._id}`)?.data;
+    if (!data) missingTranslation();
+    return { ...def, dto: buildExercise(def, exerciseTranslationDataSchema.parse(data)) };
+  });
+  const items = itemRows.map((row) => {
+    const text = byId.get(`item:${row._id}`)?.text;
+    if (!text) missingTranslation();
+    const item = itemSchema.parse(row);
+    return { ...item, sentence: buildItemSentence(item, text) };
+  });
+  const value = { pool, items };
+  reviewBundles.set(cacheKey, { value, expiresAt: Date.now() + TTL_MS });
+  return value;
+}

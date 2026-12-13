@@ -56,6 +56,7 @@ const prefixes = {
   homeRoutes: '/api/home',
   lessonRoutes: '/api/lessons',
   chapterRoutes: '/api/chapters',
+  reviewRoutes: '/api/review',
   onboardingRoutes: '/api/onboarding',
   speechRoutes: '/api/speech',
 };

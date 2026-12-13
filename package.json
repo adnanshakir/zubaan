@@ -24,6 +24,7 @@
     "check:legacy-api": "tsx src/scripts/checkLegacyApi.ts",
     "check:chapters": "tsx src/scripts/checkChapters.ts",
     "check:generator": "tsx src/scripts/checkGenerator.ts",
+    "check:review": "tsx src/scripts/checkReview.ts",
     "bench:tts": "tsx src/scripts/benchTts.ts"
   },
   "keywords": [],

@@ -24,7 +24,7 @@ const lessonAttemptSchema = new Schema(
   {
     lessonId: { type: Schema.Types.ObjectId, ref: 'Lesson', index: true },
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    source: { type: String, enum: ['lesson', 'chapter'], default: 'lesson' },
+    source: { type: String, enum: ['lesson', 'chapter', 'review'], default: 'lesson' },
     role: { type: String, enum: ['meet', 'build', 'speak', 'challenge'] },
     chapterSlug: { type: String },
     lessonOrder: { type: Number },
@@ -43,6 +43,10 @@ const lessonAttemptSchema = new Schema(
           { _id: false },
         ),
       ],
+      default: undefined,
+    },
+    reviewItems: {
+      type: [new Schema({ itemSlug: String, strengthBefore: Number }, { _id: false })],
       default: undefined,
     },
     startedAt: { type: Date, required: true, default: Date.now },

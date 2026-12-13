@@ -30,7 +30,7 @@ export function compareSlugs(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-function orderRamp(selected: PoolExercise[]): PoolExercise[] {
+export function orderRamp(selected: PoolExercise[]): PoolExercise[] {
   const remaining = [...selected].sort(
     (a, b) =>
       exerciseRamp[a.type] - exerciseRamp[b.type] ||
@@ -184,12 +184,30 @@ export function chapterLessonMeta(
 
 export function generateChapterLesson(input: GeneratorInput) {
   const plan = selectChapterExercises(input);
+  return buildExerciseLesson(
+    input.lang,
+    input.chapter,
+    input.recipe,
+    input.items,
+    plan.exercises,
+    plan.warnings,
+  );
+}
+
+export function buildExerciseLesson(
+  lang: string,
+  chapter: GeneratorInput['chapter'],
+  recipe: Recipe,
+  items: readonly PoolItem[],
+  exercises: readonly PoolExercise[],
+  warnings: string[],
+) {
   const usedSentences = new Set(
-    plan.exercises.flatMap((exercise) =>
+    exercises.flatMap((exercise) =>
       exercise.dto.type === 'speak' ? [exercise.dto.sentenceId] : [],
     ),
   );
-  const sentences = input.items
+  const sentences = items
     .filter((item) => usedSentences.has(item.slug))
     .sort((a, b) => compareSlugs(a.slug, b.slug))
     .map((item) => item.sentence);
@@ -198,7 +216,7 @@ export function generateChapterLesson(input: GeneratorInput) {
       id: 'words',
       title: 'Learn the words',
       intro: 'Meet the words and phrases you will need.',
-      exercises: plan.exercises
+      exercises: exercises
         .filter((exercise) => exerciseRamp[exercise.type] === 0)
         .map((exercise) => exercise.dto),
     },
@@ -206,21 +224,15 @@ export function generateChapterLesson(input: GeneratorInput) {
       id: 'sentences',
       title: 'Build the sentences',
       intro: 'Practise the grammar, then say each sentence out loud.',
-      exercises: plan.exercises
+      exercises: exercises
         .filter((exercise) => exerciseRamp[exercise.type] > 0)
         .map((exercise) => exercise.dto),
     },
   ];
   return {
-    lang: input.lang,
+    lang,
     sentences,
     stages,
-    meta: chapterLessonMeta(
-      input.chapter,
-      input.recipe,
-      plan.exercises.length,
-      plan.warnings,
-      plan.exercises,
-    ),
+    meta: chapterLessonMeta(chapter, recipe, exercises.length, warnings, exercises),
   };
 }

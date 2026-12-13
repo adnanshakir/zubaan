@@ -131,6 +131,26 @@ function response(attempt: LessonAttemptDocument) {
           chapterLesson: attempt.chapterLesson,
         }
       : {}),
+    ...(attempt.source === 'review'
+      ? {
+          source: 'review',
+          chapterLesson: attempt.chapterLesson,
+          reviewItems: (attempt.reviewItems ?? []).map((item) => {
+            const change = attempt.results.reduce((sum, result) => {
+              const exercise = attempt.chapterSnapshot?.find(
+                (row) => row.exerciseId === result.exerciseId,
+              );
+              if (!exercise?.itemSlugs.includes(item.itemSlug!)) return sum;
+              return sum + (result.result === 'correct' || result.result === 'said' ? 1 : -1);
+            }, 0);
+            return {
+              itemSlug: item.itemSlug,
+              strengthBefore: item.strengthBefore,
+              strengthAfter: Math.max(0, Math.min(5, (item.strengthBefore ?? 0) + change)),
+            };
+          }),
+        }
+      : {}),
   };
 }
 
@@ -212,7 +232,8 @@ export async function recordAttemptResult(
   input: AttemptResultInput,
 ) {
   const attempt = await findAttempt(userId, attemptId);
-  if (attempt.source === 'chapter') return recordChapterResult(attempt, input);
+  if (attempt.source === 'chapter' || attempt.source === 'review')
+    return recordChapterResult(attempt, input);
   const user = await User.findById(userId).select('nativeLanguage').lean();
   if (!user) throw new ApiError(404, 'User not found');
   const { stage, exercise } = await getExercise(attempt, input.exerciseId, user);
