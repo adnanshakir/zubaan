@@ -12,13 +12,38 @@ export const cafeChapterHi: ChapterTranslation = {
       '3': { title: 'बोलें' },
       '4': { title: 'चुनौती' },
     },
+    closingLine: 'कार्ड से भुगतान ठीक है। यह रही आपकी रसीद। चाय और सैंडविच का आनंद लीजिए!',
     turns: {
-      t1: { hint: 'विनम्रता से एक चाय माँगें।' },
-      t2: { hint: 'बताएँ कि आप एक चीज़ सैंडविच लेना चाहते हैं।' },
-      t3: { hint: 'थोड़ा पानी माँगें।' },
-      t4: { hint: 'बताएँ कि बस इतना ही चाहिए।' },
-      t5: { hint: 'पूछें कि कुल कितने पैसे हुए।' },
-      t6: { hint: 'पूछें कि क्या आप कार्ड से भुगतान कर सकते हैं।' },
+      t1: {
+        ai: 'नमस्ते, स्वागत है! आपके लिए क्या लाएँ?',
+        repeat: 'माफ़ कीजिए, आज आपके लिए क्या लाएँ?',
+        hint: 'विनम्रता से एक चाय माँगें।',
+      },
+      t2: {
+        ai: 'ज़रूर। क्या खाने के लिए भी कुछ चाहिए?',
+        repeat: 'माफ़ कीजिए, क्या खाने के लिए भी कुछ चाहिए?',
+        hint: 'बताएँ कि आप एक चीज़ सैंडविच लेना चाहते हैं।',
+      },
+      t3: {
+        ai: 'बिलकुल। क्या आपको और कुछ चाहिए?',
+        repeat: 'माफ़ कीजिए, क्या आपको और कुछ चाहिए?',
+        hint: 'थोड़ा पानी माँगें।',
+      },
+      t4: {
+        ai: 'ठीक है। बस इतना ही?',
+        repeat: 'माफ़ कीजिए, बस इतना ही?',
+        hint: 'बताएँ कि बस इतना ही चाहिए।',
+      },
+      t5: {
+        ai: 'बढ़िया। आपका ऑर्डर पाँच मिनट में तैयार हो जाएगा।',
+        repeat: 'आपका ऑर्डर जल्द ही तैयार हो जाएगा। क्या आपका कोई सवाल है?',
+        hint: 'पूछें कि कुल कितने पैसे हुए।',
+      },
+      t6: {
+        ai: 'कुल ढाई सौ रुपये हुए।',
+        repeat: 'कुल ढाई सौ रुपये हुए। भुगतान किस तरह करना है?',
+        hint: 'पूछें कि क्या आप कार्ड से भुगतान कर सकते हैं।',
+      },
     },
   },
   items: {
@@ -42,72 +67,73 @@ export const cafeChapterHi: ChapterTranslation = {
   },
   exercises: {
     'cafe-price-mcq': {
-      promptHi: 'कैफ़े में कीमत पूछने का सबसे स्वाभाविक तरीका कौन-सा है?',
+      promptNative: 'कैफ़े में कीमत पूछने का सबसे स्वाभाविक तरीका कौन-सा है?',
     },
     'cafe-price-gap': {
-      hi: 'यह कितने का है?',
+      native: 'यह कितने का है?',
     },
     'cafe-price-speak': {},
     'cafe-price-flat-white-dictation': {},
     'cafe-eat-in-mcq': {
-      promptHi:
+      promptNative:
         'वेटर पूछता है "Eat in or take away?" आप यहीं बैठकर खाना चाहते हैं। सही जवाब चुनिए।',
     },
     'cafe-eat-in-listen': {},
     'cafe-eat-in-order': {
-      promptHi: 'मैं यहीं बैठकर खाना चाहूँगा/चाहूँगी, कृपया।',
+      promptNative: 'मैं यहीं बैठकर खाना चाहूँगा/चाहूँगी, कृपया।',
     },
     'cafe-menu-listen': {},
     'cafe-menu-order': {
-      promptHi: 'क्या हमें मेन्यू मिल सकता है, कृपया?',
+      promptNative: 'क्या हमें मेन्यू मिल सकता है, कृपया?',
     },
     'cafe-menu-tea-reply': {
       hint: 'क्या आप ऑर्डर देने के लिए तैयार हैं?',
     },
     'cafe-bill-listen': {},
     'cafe-bill-gap': {
-      hi: 'आप भुगतान करना चाहते हैं।',
+      native: 'आप भुगतान करना चाहते हैं।',
     },
     'cafe-bill-order': {
-      promptHi: 'क्या हमें बिल मिल सकता है, कृपया?',
+      promptNative: 'क्या हमें बिल मिल सकता है, कृपया?',
     },
     'cafe-bill-reply': {
       hint: 'और कुछ?',
     },
     'cafe-flat-white-listen': {},
     'cafe-flat-white-type': {
-      hi: 'एक फ़्लैट व्हाइट, कृपया।',
+      native: 'एक फ़्लैट व्हाइट, कृपया।',
     },
     'cafe-flat-white-dictation': {},
     'cafe-no-sugar-mcq': {
-      promptHi: 'आप चाय में चीनी नहीं चाहते।',
+      promptNative: 'आप चाय में चीनी नहीं चाहते।',
     },
     'cafe-no-sugar-order': {
-      promptHi: 'मेरी चाय में चीनी नहीं, कृपया।',
+      promptNative: 'मेरी चाय में चीनी नहीं, कृपया।',
     },
     'cafe-no-sugar-speak': {},
     'cafe-water-listen': {},
     'cafe-water-gap': {
-      hi: 'क्या मुझे थोड़ा पानी मिल सकता है, कृपया?',
+      native: 'क्या मुझे थोड़ा पानी मिल सकता है, कृपया?',
     },
     'cafe-water-reply': {
       hint: 'आप कुछ पीना चाहेंगे/चाहेंगी?',
     },
     'cafe-card-mcq': {
-      promptHi: 'कार्ड से भुगतान के लिए आप क्या कहेंगे?',
+      promptNative: 'कार्ड से भुगतान के लिए आप क्या कहेंगे?',
     },
     'cafe-card-order': {
-      promptHi: 'क्या मैं कार्ड से भुगतान कर सकता/सकती हूँ, कृपया?',
+      promptNative: 'क्या मैं कार्ड से भुगतान कर सकता/सकती हूँ, कृपया?',
     },
     'cafe-card-dictation': {},
     'cafe-thats-all-mcq': {
-      promptHi: 'वेटर पूछता है "Anything else?" आपको और कुछ नहीं चाहिए।',
+      promptNative: 'वेटर पूछता है "Anything else?" आपको और कुछ नहीं चाहिए।',
     },
     'cafe-thats-all-type': {
-      hi: 'नहीं, बस इतना ही, धन्यवाद।',
+      native: 'नहीं, बस इतना ही, धन्यवाद।',
     },
     'cafe-thats-all-speak': {},
     'cafe-match-food-and-payment': {
+      promptNative: 'कैफ़े के हर शब्द को उसके हिंदी अर्थ से मिलाइए।',
       pairs: {
         sandwich: 'सैंडविच',
         'slice of cake': 'केक का टुकड़ा',
@@ -117,20 +143,21 @@ export const cafeChapterHi: ChapterTranslation = {
     },
     'cafe-cake-listen': {},
     'cafe-cake-order': {
-      promptHi: 'क्या मुझे केक का एक टुकड़ा मिल सकता है, कृपया?',
+      promptNative: 'क्या मुझे केक का एक टुकड़ा मिल सकता है, कृपया?',
     },
     'cafe-cake-speak': {},
     'cafe-sandwich-mcq': {
-      promptHi: 'ऑर्डर देने का सबसे स्वाभाविक तरीका कौन-सा है?',
+      promptNative: 'ऑर्डर देने का सबसे स्वाभाविक तरीका कौन-सा है?',
     },
     'cafe-sandwich-type': {
-      hi: 'मैं एक चीज़ सैंडविच लूँगा/लूँगी, कृपया।',
+      native: 'मैं एक चीज़ सैंडविच लूँगा/लूँगी, कृपया।',
     },
     'cafe-sandwich-reply': {
       hint: 'मैं आपके लिए क्या ला सकता/सकती हूँ?',
     },
 
     'cafe-match-words': {
+      promptNative: 'कैफ़े के हर शब्द को उसके हिंदी अर्थ से मिलाइए।',
       pairs: {
         menu: 'खाने-पीने की चीज़ों की सूची',
         bill: 'भुगतान की कुल रकम वाला बिल',
@@ -138,19 +165,22 @@ export const cafeChapterHi: ChapterTranslation = {
       },
     },
     'cafe-polite-order': {
-      promptHi: 'चाय माँगने का सबसे विनम्र तरीका कौन सा है?',
+      promptNative: 'चाय माँगने का सबसे विनम्र तरीका कौन सा है?',
       explanation: '"Could I have..." और "please" से ऑर्डर विनम्र लगता है।',
     },
     'cafe-listen-tea': { explanation: '"I", "a tea" और "please" को ध्यान से सुनें।' },
     'cafe-gap-have': {
-      hi: 'क्या मुझे एक चाय मिल सकती है, कृपया?',
+      native: 'क्या मुझे एक चाय मिल सकती है, कृपया?',
       explanation: '"could" के बाद क्रिया का मूल रूप "have" आता है।',
     },
     'cafe-order-flat-white': {
-      promptHi: 'क्या मुझे एक फ़्लैट वाइट कॉफ़ी मिल सकती है, कृपया?',
+      promptNative: 'क्या मुझे एक फ़्लैट वाइट कॉफ़ी मिल सकती है, कृपया?',
       explanation: '"Could I have" के बाद पेय का नाम और "please" लगाएँ।',
     },
-    'cafe-type-much': { hi: 'यह कितने का है?', explanation: 'कीमत पूछने के लिए "how much" कहें।' },
+    'cafe-type-much': {
+      native: 'यह कितने का है?',
+      explanation: 'कीमत पूछने के लिए "how much" कहें।',
+    },
     'cafe-speak-tea': {},
     'cafe-dictation-eat-in': {
       explanation:

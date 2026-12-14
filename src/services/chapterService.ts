@@ -106,7 +106,9 @@ export async function getChapterLesson(
         ? []
         : [`Dialogue has ${dialogue.turns.length} turns; recipe requests ${recipe.length}.`];
     const lesson = {
-      lessonId: row._id.toString(),
+      chapterSlug: slug,
+      lessonOrder: order,
+      lang,
       meta: chapterLessonMeta(chapter, localizedRecipe, dialogue.turns.length, warnings),
     };
     if (!options.includeChallengeSnapshot) return lesson;
@@ -119,7 +121,9 @@ export async function getChapterLesson(
     const script = buildChallenge(parsed, translation.data);
     return {
       ...lesson,
+      challengeChapterId: row._id,
       challengeSnapshot: {
+        lang,
         title: localizedRecipe.title,
         ...script,
         turnCount: script.chat.turns.length,

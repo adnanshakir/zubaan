@@ -1131,7 +1131,7 @@ export const directionsExercises: ExerciseDef[] = [
       'directions-chemist-word',
     ],
     content: {
-      prompt: 'Match each direction word with its Hindi meaning.',
+      prompt: 'Match each word with its meaning.',
       pairs: [
         {
           en: 'station',
@@ -1161,7 +1161,7 @@ export const directionsExercises: ExerciseDef[] = [
       'directions-right-word',
     ],
     content: {
-      prompt: 'Match each direction word with its Hindi meaning.',
+      prompt: 'Match each word with its meaning.',
       pairs: [
         {
           en: 'traffic lights',

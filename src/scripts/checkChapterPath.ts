@@ -1,3 +1,4 @@
+import { contractCapture } from './contractResponses.js';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import mongoose from 'mongoose';
@@ -116,6 +117,8 @@ assert.equal(
   'challenge',
 );
 
+const capture = contractCapture('path');
+
 async function run() {
   const testDatabase = `jubaan_path_${process.pid}_${Date.now()}`;
   await mongoose.connect(env.MONGODB_URI, {
@@ -173,7 +176,7 @@ async function run() {
       recording = null;
       return {
         status: response.status,
-        body: (await response.json()) as Record<string, unknown>,
+        body: capture.record(path, (await response.json()) as Record<string, unknown>),
         commands,
       };
     }
@@ -243,7 +246,7 @@ async function run() {
       body: JSON.stringify({ nativeLanguage: 'ta', goal: 'work', level: 'beginner' }),
     });
     assert.equal(tamilOnboarding.status, 201);
-    const tamilUser = (await tamilOnboarding.json()) as {
+    const tamilUser = capture.record('/onboarding', await tamilOnboarding.json()) as {
       userId: string;
       recommendedChapterLesson: unknown;
     };
@@ -254,7 +257,7 @@ async function run() {
       body: JSON.stringify({ nativeLanguage: 'hi', goal: 'work', level: 'beginner' }),
     });
     assert.equal(post.status, 201);
-    const onboarded = (await post.json()) as {
+    const onboarded = capture.record('/onboarding', await post.json()) as {
       userId: string;
       chapterAvailable: boolean;
       recommendedChapterLesson: unknown;
@@ -359,7 +362,10 @@ async function run() {
       body: JSON.stringify({ nativeLanguage: 'hi', goal: 'work', level: 'beginner' }),
     });
     assert.equal(unavailableOnboarding.status, 201);
-    const onboardingFallback = (await unavailableOnboarding.json()) as {
+    const onboardingFallback = capture.record(
+      '/onboarding',
+      await unavailableOnboarding.json(),
+    ) as {
       userId: string;
       chapterAvailable: boolean;
       recommendedChapterLesson: unknown;
@@ -418,7 +424,9 @@ async function run() {
     }
   }
 }
-run().catch((error: unknown) => {
-  console.error('Chapter path check failed.', error);
-  process.exitCode = 1;
-});
+run()
+  .then(() => capture.finish())
+  .catch((error: unknown) => {
+    console.error('Chapter path check failed.', error);
+    process.exitCode = 1;
+  });

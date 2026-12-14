@@ -97,7 +97,7 @@ async function runSeed(): Promise<void> {
       }
       // Publish a version of the entire chapter bundle after its children are written.
       const version = createHash('sha256')
-        .update(`${source.chapter.slug}-content-v${source.chapter.slug === 'cafe' ? 5 : 2}`)
+        .update(`${source.chapter.slug}-content-v${source.chapter.slug === 'cafe' ? 6 : 3}`)
         .update(JSON.stringify(source))
         .digest('hex');
       await Chapter.updateOne(

@@ -562,10 +562,12 @@ async function checkEndpoints(): Promise<void> {
     );
     await Chapter.updateOne({ _id: chapter._id }, { $set: { version: 'fixture-v3' } });
     const challenge = (await request('Challenge cold', '/api/chapters/cafe/lessons/4', 5)) as {
-      lessonId: string;
+      chapterSlug: string;
+      lessonOrder: number;
       meta: { picked: number; picks: unknown[] };
     };
-    assert.equal(challenge.lessonId, chapter._id.toString());
+    assert.equal(challenge.chapterSlug, 'cafe');
+    assert.equal(challenge.lessonOrder, 4);
     assert.equal(challenge.meta.picked, 6);
     assert.deepEqual(challenge.meta.picks, []);
     assert.deepEqual(await request('Challenge warm', '/api/chapters/cafe/lessons/4', 4), challenge);

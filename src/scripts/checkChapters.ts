@@ -17,10 +17,45 @@ import {
 } from '../validators/chapterValidator.js';
 import { nextStrength } from '../utils/item-strength.js';
 import type { ChapterSource } from '../content/chapters/authoring.js';
+import { publicChapterSnapshot } from '../utils/api-contract.js';
 
 const source = chapterSources.find(({ chapter }) => chapter.slug === 'cafe')!;
 const translation = source.translations.hi!;
 const id = new Types.ObjectId();
+{
+  const historical = {
+    lang: 'hi',
+    sentences: [{ hi: 'meaning' }],
+    stages: [
+      {
+        exercises: [
+          {
+            promptHi: 'prompt',
+            pairs: [{ en: 'word', hi: 'meaning' }],
+            hint: { hi: 'old', native: 'saved' },
+          },
+        ],
+      },
+    ],
+  };
+  const original = structuredClone(historical);
+  assert.deepEqual(publicChapterSnapshot(historical), {
+    lang: 'hi',
+    sentences: [{ native: 'meaning' }],
+    stages: [
+      {
+        exercises: [
+          {
+            promptNative: 'prompt',
+            pairs: [{ en: 'word', native: 'meaning' }],
+            hint: { native: 'saved' },
+          },
+        ],
+      },
+    ],
+  });
+  assert.deepEqual(historical, original);
+}
 
 const result = validateChapterContent(chapterSources);
 assert.deepEqual(result.errors, []);
@@ -80,7 +115,7 @@ invalidContent((copy) => {
 invalidContent((copy) => {
   delete copy.find(({ chapter }) => chapter.slug === 'cafe')!.translations.hi!.exercises[
     'cafe-gap-have'
-  ].hi;
+  ].native;
 }, 'Missing translation');
 invalidContent((copy) => {
   delete copy.find(({ chapter }) => chapter.slug === 'cafe')!.translations.hi!.items['cafe-menu'];
@@ -242,7 +277,7 @@ const tea = source.items.find((item) => item.slug === 'cafe-ask-for-tea')!;
 const sentence = buildItemSentence(tea, translation.items[tea.slug]);
 assert.equal(sentence.id, tea.slug);
 assert.equal(sentence.text, tea.text);
-assert.equal(sentence.hi, translation.items[tea.slug]);
+assert.equal(sentence.native, translation.items[tea.slug]);
 assert.equal(sentence.chunks.join(' '), tea.text);
 for (const { chapter, translations } of chapterSources) {
   const tr = translations.hi!.chapter;
@@ -250,15 +285,17 @@ for (const { chapter, translations } of chapterSources) {
   const dialogue = chapter.dialogue!;
   assert.equal(chat.turns.length, dialogue.turns.length);
   assert.equal(chat.closingLine, dialogue.closingLine);
+  assert.equal(chat.closingNative, tr.closingLine);
   for (const [index, turn] of dialogue.turns.entries()) {
     const built = chat.turns[index];
     assert.equal(built.ai, turn.ai);
+    assert.equal(built.native, tr.turns![turn.id].ai);
+    assert.equal(built.repeatNative, tr.turns![turn.id].repeat);
     assert.equal(built.repeat, turn.repeat);
     assert.deepEqual(built.alternatives, turn.alternatives);
     assert.deepEqual(built.knownMistakes, turn.knownMistakes);
     assert.deepEqual(built.hint, {
       en: turn.hint,
-      hi: tr.turns![turn.id].hint,
       native: tr.turns![turn.id].hint,
     });
     assert.deepEqual(sentences[index], { id: built.sentenceId, text: turn.target });

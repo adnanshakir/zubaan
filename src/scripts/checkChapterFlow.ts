@@ -1,3 +1,4 @@
+import { contractCapture } from './contractResponses.js';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import mongoose from 'mongoose';
@@ -119,6 +120,8 @@ function checkScriptedMatching() {
   );
 }
 
+const capture = contractCapture('flow');
+
 async function run() {
   checkScriptedMatching();
   const historicalFeedback = await buildConversationFeedback(
@@ -215,7 +218,7 @@ async function run() {
       const result = {
         status: response.status,
         body: response.headers.get('content-type')?.includes('application/json')
-          ? ((await response.json()) as Record<string, unknown>)
+          ? capture.record(path, (await response.json()) as Record<string, unknown>)
           : {},
         commands: operations,
       };
@@ -603,12 +606,13 @@ async function run() {
         'first_attempt',
       );
       const challengeLesson = started.body.lesson as {
-        lessonId: string;
+        chapterSlug: string;
+        lessonOrder: number;
         meta: { picked: number; role: string };
       };
       assert.equal(challengeLesson.meta.role, 'challenge');
       const legacyStart = await request(challengeUserId, '/conversations', 'POST', {
-        lessonId: challengeLesson.lessonId,
+        lessonId: (await Chapter.findOne({ slug: 'cafe' }))!._id.toString(),
         attemptId: challengeAttemptId,
       });
       assert.equal(legacyStart.status, 404, 'Lesson-ID conversation start is retired');
@@ -797,9 +801,14 @@ async function run() {
       const path = `/chapters/${slug}/lessons/4`;
       const attempt = await request(playerId, `${path}/attempts`, 'POST');
       assert.equal(attempt.status, 201);
-      const served = attempt.body.lesson as { lessonId: string; meta: { picked: number } };
+      const served = attempt.body.lesson as {
+        chapterSlug: string;
+        lessonOrder: number;
+        meta: { picked: number };
+      };
       assert.equal(served.meta.picked, 6);
-      assert.equal(served.lessonId, (await Chapter.findOne({ slug }))!._id.toString());
+      assert.equal(served.chapterSlug, slug);
+      assert.equal(served.lessonOrder, 4);
       const started = await request(playerId, `${path}/conversations`, 'POST', {
         attemptId: attempt.body.attemptId,
       });
@@ -818,12 +827,18 @@ async function run() {
         detail.body.lesson,
         JSON.parse(
           JSON.stringify({
+            lang: 'hi',
             title: source.translations.hi!.chapter.lessons['4'].title,
             ...script,
             turnCount: script.chat.turns.length,
             scoringRule: 'first_attempt',
           }),
         ),
+      );
+      assert.equal(started.body.lang, 'hi');
+      assert.equal(
+        (started.body.messages as { native: string }[])[0].native,
+        script.chat.turns[0].native,
       );
       let expectedState = { turnIndex: 0, attempts: 0 };
       for (const [index, turn] of dialogue.turns.entries()) {
@@ -843,6 +858,12 @@ async function run() {
           const expected = stepScript(script.chat, script.sentences, expectedState, answer);
           expectedState = expected.state;
           assert.equal(response.body.reply, expected.reply);
+          assert.equal(
+            response.body.native,
+            expected.finished
+              ? script.chat.closingNative
+              : script.chat.turns[expected.state.turnIndex].native,
+          );
           assert.equal(response.body.endConversation, expected.finished);
           assert.equal(response.body.revealHint, expected.revealHint);
           assert.equal(response.body.corrected, expected.check.corrected);
@@ -899,6 +920,15 @@ async function run() {
       assert.equal(completedDetail.status, 200);
       assert.equal(completedDetail.body.status, 'completed');
       assert.deepEqual(completedDetail.body.lesson, detail.body.lesson);
+      for (const message of completedDetail.body.messages as {
+        role: string;
+        text: string;
+        native?: string;
+      }[]) {
+        if (message.role !== 'ai') continue;
+        const turn = script.chat.turns.find((turn) => turn.ai === message.text);
+        assert.equal(message.native, turn?.native ?? script.chat.closingNative);
+      }
       assert.deepEqual(completedDetail.body.feedback, summary.body.feedback);
       const progress = await request(playerId, `${path}/progress`, 'POST', { conversationId: id });
       assert.equal(progress.status, 200);
@@ -1016,6 +1046,116 @@ async function run() {
     await playChallenge('cafe', mistakeUser._id, true);
     await playChallenge('directions', directionsExactUser._id, false);
     await playChallenge('directions', directionsMistakeUser._id, true);
+    // Old snapshots keep their English script and scoring, but expose the current field names.
+    for (const source of chapterSources) {
+      const slug = source.chapter.slug;
+      const path = `/chapters/${slug}/lessons/4`;
+      const playerId = slug === 'directions' ? directionsExactUser._id : exactUser._id;
+      const created = await request(playerId, `${path}/attempts`, 'POST');
+      assert.equal(created.status, 201);
+      const attemptId = created.body.attemptId as string;
+      const saved = await LessonAttempt.findById(attemptId).lean();
+      assert(saved);
+      const snapshot = structuredClone(saved.challengeSnapshot) as {
+        lang?: string;
+        chat: {
+          closingLine: string;
+          closingNative?: string;
+          turns: {
+            repeat: string;
+            native?: string;
+            repeatNative?: string;
+            hint: { native?: string; hi?: string };
+          }[];
+        };
+      };
+      delete snapshot.lang;
+      delete snapshot.chat.closingNative;
+      const legacyDirectionsRepeat = 'Sorry, which way are you headed?';
+      const legacyDirectionsClosing = 'You found it, Ravi. Have a safe trip!';
+      if (slug === 'directions') {
+        snapshot.chat.turns[0].repeat = legacyDirectionsRepeat;
+        snapshot.chat.closingLine = legacyDirectionsClosing;
+      }
+      for (const turn of snapshot.chat.turns) {
+        delete turn.native;
+        delete turn.repeatNative;
+        turn.hint.hi = turn.hint.native;
+        delete turn.hint.native;
+      }
+      await LessonAttempt.updateOne(
+        { _id: attemptId },
+        {
+          $set: {
+            chapterLesson: {
+              lessonId: saved.lessonId!.toString(),
+              meta: (created.body.lesson as { meta: unknown }).meta,
+            },
+            challengeSnapshot: snapshot,
+          },
+        },
+      );
+      assert.equal((await request(playerId, `/attempts/${attemptId}`)).status, 200);
+      const start = await request(playerId, `${path}/conversations`, 'POST', { attemptId });
+      assert.equal(start.status, 201);
+      const id = start.body.conversationId as string;
+      const script = buildChallenge(source.chapter, source.translations.hi!.chapter);
+      for (const [index, turn] of script.chat.turns.entries()) {
+        for (let retry = 0; retry < 2; retry += 1) {
+          const repeated = await request(playerId, `/conversations/${id}/turns`, 'POST', {
+            text: 'Pineapple',
+          });
+          assert.equal(repeated.status, 200);
+          assert.equal(
+            repeated.body.reply,
+            slug === 'directions' && index === 0 ? legacyDirectionsRepeat : turn.repeat,
+          );
+          assert.equal(repeated.body.native, turn.repeatNative);
+        }
+        const moved = await request(playerId, `/conversations/${id}/turns`, 'POST', {
+          text: 'Pineapple',
+        });
+        assert.equal(moved.status, 200);
+        assert.equal(
+          moved.body.native,
+          index === script.chat.turns.length - 1
+            ? script.chat.closingNative
+            : script.chat.turns[index + 1].native,
+        );
+        if (slug === 'directions' && index === script.chat.turns.length - 1) {
+          assert.equal(moved.body.reply, legacyDirectionsClosing);
+        }
+      }
+      // Simulate pre-contract saved messages and played scripts on a resumed conversation.
+      await Conversation.updateOne(
+        { _id: id },
+        {
+          $set: {
+            playedScript: { ...snapshot, title: 'Saved Challenge', sentences: script.sentences },
+          },
+          $unset: { 'messages.$[].native': '' },
+        },
+      );
+      const resumed = await request(playerId, `/conversations/${id}`);
+      assert.equal(resumed.status, 200);
+      if (slug === 'directions') {
+        const lesson = resumed.body.lesson as {
+          chat: {
+            closingLine: string;
+            closingNative: string;
+            turns: { repeat: string; repeatNative: string }[];
+          };
+        };
+        assert.equal(lesson.chat.closingLine, legacyDirectionsClosing);
+        assert.equal(lesson.chat.closingNative, script.chat.closingNative);
+        assert.equal(lesson.chat.turns[0].repeat, legacyDirectionsRepeat);
+        assert.equal(lesson.chat.turns[0].repeatNative, script.chat.turns[0].repeatNative);
+      }
+      const messages = resumed.body.messages as { role: string; native?: string }[];
+      assert(
+        messages.filter((message) => message.role === 'ai').every((message) => message.native),
+      );
+    }
     console.log(
       'Chapter flow passed: snapshot, batched memory, retry, idempotency, ownership and three scripted Challenges.',
     );
@@ -1051,7 +1191,9 @@ async function run() {
   }
 }
 
-run().catch((error: unknown) => {
-  console.error('Chapter flow check failed.', error);
-  process.exitCode = 1;
-});
+run()
+  .then(() => capture.finish())
+  .catch((error: unknown) => {
+    console.error('Chapter flow check failed.', error);
+    process.exitCode = 1;
+  });

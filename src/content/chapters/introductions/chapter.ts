@@ -1034,7 +1034,7 @@ export const introductionsExercises: ExerciseDef[] = [
       'introductions-friend-word',
     ],
     content: {
-      prompt: 'Match each introduction word with its Hindi meaning.',
+      prompt: 'Match each word with its meaning.',
       pairs: [
         {
           en: 'neighbour',
@@ -1064,7 +1064,7 @@ export const introductionsExercises: ExerciseDef[] = [
       'introductions-work-word',
     ],
     content: {
-      prompt: 'Match each introduction word with its Hindi meaning.',
+      prompt: 'Match each word with its meaning.',
       pairs: [
         {
           en: 'city',
