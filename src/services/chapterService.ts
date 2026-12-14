@@ -11,7 +11,7 @@ import { getChapterContent, getChapterTitles } from './chapterBuilder.js';
 import { ChapterProgress } from '../models/ChapterProgress.js';
 import { resolvedUserLevel } from '../utils/user-level.js';
 
-type ChapterUser = UserDocument & { _id: Types.ObjectId };
+export type ChapterUser = UserDocument & { _id: Types.ObjectId };
 
 export async function getChapterPathForUser(user: ChapterUser, requestedLang?: string) {
   const lang = resolveLang(requestedLang, user);
@@ -50,11 +50,7 @@ export async function listChapters(user: ChapterUser, requestedLang?: string) {
   });
 }
 
-export async function assertChapterUnlocked(
-  user: ChapterUser,
-  slug: string,
-  attemptOrder?: number,
-) {
+export async function assertChapterLessonUnlocked(user: ChapterUser, slug: string, order: number) {
   const [chapters, progress] = await Promise.all([
     Chapter.find().lean(),
     ChapterProgress.find({ userId: user._id })
@@ -68,17 +64,14 @@ export async function assertChapterUnlocked(
     user.settings?.unlockAll,
   ).items.find((chapter) => chapter.slug === slug);
   if (!item) throw new ApiError(404, 'Chapter not found');
-  if (item.status === 'locked')
-    throw new ApiError(403, 'Finish the previous chapter to unlock this one.', 'CHAPTER_LOCKED');
-  if (attemptOrder === undefined) return;
-  const lesson = item.lessons.find((lesson) => lesson.order === attemptOrder);
+  const lesson = item.lessons.find((lesson) => lesson.order === order);
   if (!lesson) throw new ApiError(404, 'Chapter lesson not found');
-  if (lesson.status === 'locked')
-    throw new ApiError(
-      403,
-      'Finish the previous chapter lesson to unlock this one.',
-      'LESSON_LOCKED',
-    );
+  if (lesson.status === 'locked') {
+    const message = item.skippedBelowStart
+      ? 'This chapter is below your starting level.'
+      : 'Finish the available lesson to unlock this one.';
+    throw new ApiError(403, message, 'LESSON_LOCKED');
+  }
 }
 
 export async function getChapterLesson(
@@ -86,9 +79,8 @@ export async function getChapterLesson(
   order: number,
   user: ChapterUser,
   requestedLang?: string,
-  starting = false,
 ) {
-  await assertChapterUnlocked(user, slug, starting ? order : undefined);
+  await assertChapterLessonUnlocked(user, slug, order);
   const lang = resolveLang(requestedLang, user);
   const row = await Chapter.findOne({ slug }).lean();
   if (!row) throw new ApiError(404, 'Chapter not found');

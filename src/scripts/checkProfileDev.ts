@@ -143,15 +143,16 @@ async function run() {
     assert.equal(skipped.passedLessons, 0);
     assert.deepEqual(
       skipped.lessons.map(({ status }) => status),
-      Array(4).fill('available'),
+      Array(4).fill('locked'),
     );
     assert.equal(current.isCurrent, true);
     assert.deepEqual(
       current.lessons.map(({ status }) => status),
-      ['available', 'locked', 'locked', 'available'],
+      ['available', 'locked', 'locked', 'locked'],
     );
     assert.equal(later.status, 'locked');
-    await post('/chapters/introductions/lessons/2/attempts', 201);
+    await post('/chapters/introductions/lessons/2/attempts', 403);
+    await request('/chapters/cafe/lessons/2', 403, { userId });
     await post('/chapters/cafe/lessons/2/attempts', 403);
     await post('/chapters/directions/lessons/3/attempts', 403);
 
@@ -170,10 +171,64 @@ async function run() {
     assert(unlocked.every((chapter) => chapter.lessons.every(({ status }) => status !== 'locked')));
     assert.equal(unlocked[0].lessons[0].status, 'completed');
     assert.equal(unlocked[0].passedLessons, 1);
-    await post('/chapters/cafe/lessons/2/attempts', 201);
+    await post('/chapters/introductions/lessons/1/attempts', 201);
+    const build = (await post('/chapters/cafe/lessons/2/attempts', 201)) as { attemptId: string };
+    const buildRow = await LessonAttempt.findById(build.attemptId).orFail();
+    await LessonAttempt.updateOne(
+      { _id: buildRow._id },
+      {
+        $set: {
+          completedAt: new Date(),
+          results: buildRow.chapterSnapshot!.map((exercise) => ({
+            exerciseId: exercise.exerciseId,
+            stageId: exercise.stageId,
+            type: exercise.type,
+            result: ['speak', 'reply_speak'].includes(exercise.type ?? '') ? 'said' : 'correct',
+          })),
+        },
+      },
+    );
+    const challenge = (await post('/chapters/cafe/lessons/4/attempts', 201)) as {
+      attemptId: string;
+      lesson: { lessonId: string };
+    };
+    const conversation = await Conversation.create({
+      userId: id,
+      lessonId: challenge.lesson.lessonId,
+      attemptId: challenge.attemptId,
+      chapterSlug: 'cafe',
+      lessonOrder: 4,
+      status: 'completed',
+    });
     await post('/chapters/directions/lessons/3/attempts', 201);
     await patch({ settings: { unlockAll: false } });
-    await post('/chapters/directions/lessons/3/attempts', 403);
+    const locked = {
+      error: { message: 'Finish the available lesson to unlock this one.', code: 'LESSON_LOCKED' },
+    };
+    assert.deepEqual(await request('/chapters/cafe/lessons/2', 403, { userId }), locked);
+    assert.deepEqual(await post('/chapters/cafe/lessons/2/attempts', 403), locked);
+    assert.deepEqual(
+      await post('/chapters/cafe/lessons/2/progress', 403, {
+        attemptId: build.attemptId,
+        score: 100,
+      }),
+      locked,
+    );
+    assert.deepEqual(
+      await post('/chapters/cafe/lessons/4/conversations', 403, {
+        attemptId: challenge.attemptId,
+      }),
+      locked,
+    );
+    assert.deepEqual(
+      await post('/chapters/cafe/lessons/4/progress', 403, {
+        conversationId: conversation._id.toString(),
+      }),
+      locked,
+    );
+    assert.deepEqual(await post('/chapters/directions/lessons/3/attempts', 403), locked);
+    assert.equal((await path())[0].lessons[0].status, 'locked');
+    assert.equal((await path())[0].lessons[0].bestScore, 95);
     const beforeReset = await me();
 
     env.DEV_TOOLS = false;
@@ -215,7 +270,6 @@ async function run() {
     assert.deepEqual([kept.correct, kept.wrong], [2, 1]);
     await post('/dev/set-strengths', 200, { strength: 5 });
     assert.equal(await LearnerItem.countDocuments({ userId: id, strength: 5 }), count);
-    await Conversation.create({ userId: id, lessonId: chapter._id });
     await Conversation.create({ userId: other, lessonId: chapter._id });
     await LessonAttempt.create({ userId: other, source: 'review' });
     await ChapterProgress.create({
@@ -227,7 +281,7 @@ async function run() {
     });
 
     assert.deepEqual(await post('/dev/reset-progress', 200), {
-      deleted: { chapterProgress: 1, learnerItems: count, attempts: 3, conversations: 1 },
+      deleted: { chapterProgress: 1, learnerItems: count, attempts: 4, conversations: 1 },
     });
     for (const model of [ChapterProgress, LearnerItem, LessonAttempt, Conversation]) {
       assert.equal(await model.collection.countDocuments({ userId: id }), 0);

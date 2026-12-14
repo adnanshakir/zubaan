@@ -415,6 +415,7 @@ async function checkEndpoints(): Promise<void> {
     ownsDatabase = true;
     const user = await User.create({
       name: 'Generator check',
+      settings: { unlockAll: true },
       nativeLanguage: 'hi',
       level: 'beginner',
       goal: 'daily_conversation',
@@ -571,7 +572,7 @@ async function checkEndpoints(): Promise<void> {
     await request('Missing auth', '/api/chapters', 0, 401, false);
     await request('Invalid order', '/api/chapters/cafe/lessons/0', 1, 400);
     await request('Fractional order', '/api/chapters/cafe/lessons/1.5', 1, 400);
-    await request('Missing recipe', '/api/chapters/cafe/lessons/99', 4, 404);
+    await request('Missing recipe', '/api/chapters/cafe/lessons/99', 3, 404);
     await request('Missing chapter', '/api/chapters/missing/lessons/1', 3, 404);
     await request('Unsupported language', '/api/chapters?lang=xx', 1, 400);
     await ChapterTranslation.deleteOne({ chapterId: chapter._id });

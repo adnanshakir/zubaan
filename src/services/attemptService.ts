@@ -83,7 +83,7 @@ export async function createChapterAttempt(
   order: number,
   lang?: string,
 ) {
-  const lesson = await getChapterLesson(slug, order, user, lang, true);
+  const lesson = await getChapterLesson(slug, order, user, lang);
   if ('lessonId' in lesson) {
     const attempt = await LessonAttempt.create({
       userId: user._id,

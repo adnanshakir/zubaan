@@ -1,4 +1,4 @@
-import { isValidObjectId, startSession, type Types } from 'mongoose';
+import { isValidObjectId, startSession } from 'mongoose';
 import { Chapter } from '../models/Chapter.js';
 import { ChapterProgress } from '../models/ChapterProgress.js';
 import { Conversation } from '../models/Conversation.js';
@@ -6,15 +6,18 @@ import { LessonAttempt } from '../models/LessonAttempt.js';
 import { env } from '../config/env.js';
 import { applyResult } from '../utils/chapter-result.js';
 import { ApiError } from '../utils/ApiError.js';
+import { assertChapterLessonUnlocked, type ChapterUser } from './chapterService.js';
 
 export async function saveChapterProgress(
-  userId: Types.ObjectId,
+  user: ChapterUser,
   slug: string,
   order: number,
   attemptId: string,
   score: number,
 ) {
   if (!isValidObjectId(attemptId)) throw new ApiError(400, 'Invalid attemptId');
+  await assertChapterLessonUnlocked(user, slug, order);
+  const userId = user._id;
   const chapter = await Chapter.findOne({ slug })
     .select('testOutScore lessons.order lessons.role')
     .lean();
@@ -151,12 +154,14 @@ function chapterProgressResponse(
 }
 
 export async function saveChallengeProgress(
-  userId: Types.ObjectId,
+  user: ChapterUser,
   slug: string,
   order: number,
   conversationId: string,
 ) {
   if (!isValidObjectId(conversationId)) throw new ApiError(400, 'Invalid conversationId');
+  await assertChapterLessonUnlocked(user, slug, order);
+  const userId = user._id;
   const chapter = await Chapter.findOne({ slug }).select('testOutScore lessons dialogue').lean();
   const recipe = chapter?.lessons.find((lesson) => lesson.order === order);
   if (!chapter || !recipe || recipe.role !== 'challenge' || !chapter.dialogue)
@@ -227,7 +232,8 @@ export async function saveChallengeProgress(
       document.lastScore = score;
       document.attempts += 1;
       document.passed = previousPassed || score >= env.LESSON_PASS_SCORE;
-      document.testedOut = document.testedOut || score >= chapter.testOutScore;
+      document.testedOut =
+        document.testedOut || (user.settings?.unlockAll === true && score >= chapter.testOutScore);
       if (document.passed && !previousPassed) document.passedAt = new Date();
       document.attemptIds.push(attempt._id);
       await document.save({ session });

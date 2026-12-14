@@ -1,10 +1,13 @@
+import { compareSlugs } from './chapter-generator.js';
+
 const LEVEL_RANK = {
   beginner: 0,
   elementary: 1,
   intermediate: 2,
   advanced: 3,
 } as const;
-import { compareSlugs } from './chapter-generator.js';
+
+type Status = 'locked' | 'available' | 'completed';
 
 export type ChapterPathChapter = {
   slug: string;
@@ -66,40 +69,32 @@ export function computeChapterPath(
     const rows = byChapter.get(chapter.slug);
     const testedOut = [...(rows?.values() ?? [])].some((row) => row.testedOut);
     const skippedBelowStart = index < startIndex;
-    const status = completed[index]
-      ? 'completed'
-      : unlockAll || skippedBelowStart || index === currentIndex
-        ? 'available'
-        : 'locked';
-    const lessons = [...chapter.lessons]
-      .sort((a, b) => a.order - b.order)
-      .map((lesson, lessonIndex, ordered) => {
-        const row = rows?.get(lesson.order);
-        const previous = ordered[lessonIndex - 1];
-        const lessonStatus =
-          status === 'locked'
-            ? 'locked'
-            : row?.passed
-              ? 'completed'
-              : unlockAll ||
-                  skippedBelowStart ||
-                  lessonIndex === 0 ||
-                  lesson.role === 'challenge' ||
-                  (previous && rows?.get(previous.order)?.passed)
-                ? 'available'
-                : 'locked';
-        return {
-          order: lesson.order,
-          role: lesson.role,
-          title: lesson.title,
-          length: lesson.length,
-          status: lessonStatus as 'locked' | 'available' | 'completed',
-          bestScore: row?.bestScore ?? null,
-        };
-      });
+    const blocked =
+      !unlockAll && (skippedBelowStart || (currentIndex >= 0 && index > currentIndex));
+    const status: Status = blocked ? 'locked' : completed[index] ? 'completed' : 'available';
+    const ordered = [...chapter.lessons].sort((a, b) => a.order - b.order);
+    const nextLesson = ordered.find((lesson) => !rows?.get(lesson.order)?.passed);
+    const lessons = ordered.map((lesson) => {
+      const row = rows?.get(lesson.order);
+      const status: Status = blocked
+        ? 'locked'
+        : row?.passed
+          ? 'completed'
+          : unlockAll || (index === currentIndex && lesson === nextLesson)
+            ? 'available'
+            : 'locked';
+      return {
+        order: lesson.order,
+        role: lesson.role,
+        title: lesson.title,
+        length: lesson.length,
+        status,
+        bestScore: row?.bestScore ?? null,
+      };
+    });
     return {
       slug: chapter.slug,
-      status: status as 'locked' | 'available' | 'completed',
+      status,
       isCurrent: index === currentIndex,
       skippedBelowStart,
       completed: completed[index],
@@ -110,11 +105,7 @@ export function computeChapterPath(
   });
   const current = currentIndex < 0 ? undefined : items[currentIndex];
   const currentChapter = currentIndex < 0 ? undefined : sorted[currentIndex];
-  const recommendedLesson =
-    current?.lessons.find(
-      (lesson) => lesson.role !== 'challenge' && lesson.status === 'available',
-    ) ??
-    current?.lessons.find((lesson) => lesson.role === 'challenge' && lesson.status === 'available');
+  const recommendedLesson = current?.lessons.find((lesson) => lesson.status === 'available');
   const recommendedChapterLesson: RecommendedChapterLesson | null =
     currentChapter && recommendedLesson
       ? {

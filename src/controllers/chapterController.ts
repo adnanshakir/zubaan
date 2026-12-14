@@ -38,9 +38,9 @@ export const recordChapterProgress: RequestHandler = async (req, res) => {
     .status(200)
     .json(
       'conversationId' in body
-        ? await saveChallengeProgress(req.user!._id, params.slug, params.order, body.conversationId)
+        ? await saveChallengeProgress(req.user!, params.slug, params.order, body.conversationId)
         : await saveChapterProgress(
-            req.user!._id,
+            req.user!,
             params.slug,
             params.order,
             body.attemptId,
@@ -56,11 +56,6 @@ export const startChapterConversation: RequestHandler = async (req, res) => {
   res
     .status(201)
     .json(
-      await startChapterChallengeConversation(
-        req.user!._id,
-        params.slug,
-        params.order,
-        body.attemptId,
-      ),
+      await startChapterChallengeConversation(req.user!, params.slug, params.order, body.attemptId),
     );
 };

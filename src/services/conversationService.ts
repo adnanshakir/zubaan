@@ -3,7 +3,6 @@ import { Conversation } from '../models/Conversation.js';
 import { Chapter } from '../models/Chapter.js';
 import { ChapterTranslation } from '../models/ChapterTranslation.js';
 import { LessonAttempt } from '../models/LessonAttempt.js';
-import { User } from '../models/User.js';
 import { synthesizeSpeechToStoredAudio } from './speechService.js';
 import type { UserDocument } from '../models/User.js';
 import type { Language } from '../types/content.js';
@@ -18,7 +17,7 @@ import { stepScript, type ScriptState } from '../utils/scripted-lesson.js';
 import { resolveLang } from './contentLanguage.js';
 import type { ConversationTurnInput } from '../validators/conversationValidator.js';
 import type { Correction } from '../types/learning.js';
-import { assertChapterUnlocked } from './chapterService.js';
+import { assertChapterLessonUnlocked, type ChapterUser } from './chapterService.js';
 import { buildChallenge } from '../content/chapters/build.js';
 import type { Chat, Sentence } from '../types/learning.js';
 
@@ -62,15 +61,14 @@ async function synthesizeConversationAudio(text: string): Promise<string | null>
 }
 
 export async function startChapterChallengeConversation(
-  userId: Types.ObjectId,
+  user: ChapterUser,
   slug: string,
   order: number,
   attemptId: string,
 ) {
   if (!isValidObjectId(attemptId)) throw new ApiError(400, 'Invalid attemptId');
-  const user = await User.findById(userId);
-  if (!user) throw new ApiError(404, 'User not found');
-  await assertChapterUnlocked(user, slug);
+  await assertChapterLessonUnlocked(user, slug, order);
+  const userId = user._id;
   const chapter = await Chapter.findOne({ slug }).lean();
   const recipe = chapter?.lessons.find((lesson) => lesson.order === order);
   if (!chapter || !recipe || recipe.role !== 'challenge')

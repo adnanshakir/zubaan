@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { goals, languages, levels } from '../types/content.js';
+import { contentLanguages, goals, levels } from '../types/content.js';
 
 export const onboardingRequestSchema = z.object({
   body: z.object({
-    nativeLanguage: z.enum(languages),
+    nativeLanguage: z.enum(contentLanguages),
     goal: z.enum(goals),
     level: z.enum(levels),
     name: z.string().trim().max(50).optional(),

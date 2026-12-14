@@ -128,6 +128,7 @@ async function run() {
       placement: { selfReported: 'beginner' },
     });
     const testoutUser = await User.create({
+      settings: { unlockAll: true },
       nativeLanguage: 'hi',
       level: 'beginner',
       goal: 'daily_conversation',
@@ -209,7 +210,7 @@ async function run() {
     assert(chapter, 'Seed a chapter before running this check');
     assert.equal(chapter.lessons[0].status, 'available');
     assert.equal(chapter.lessons[1].status, 'locked');
-    assert.equal(chapter.lessons.at(-1)?.status, 'available');
+    assert.equal(chapter.lessons.at(-1)?.status, 'locked');
     const first = `/chapters/${chapter.slug}/lessons/${chapter.lessons[0].order}`;
     assert.equal(
       (
@@ -382,7 +383,39 @@ async function run() {
     const nextChapter = (nextList.body as unknown as typeof chapters).find(
       (row) => row.slug === chapter.slug,
     )!;
-    assert.equal(nextChapter.lessons[1].status, 'available');
+    assert.deepEqual(
+      (nextList.body as unknown as typeof chapters).flatMap((item) =>
+        item.lessons
+          .filter((lesson) => lesson.status === 'available')
+          .map((lesson) => [item.slug, lesson.role]),
+      ),
+      [[chapter.slug, 'build']],
+    );
+    assert.equal((await request(user._id, first)).status, 200);
+    const replayAfterPass = await request(user._id, `${first}/attempts`, 'POST');
+    assert.equal(replayAfterPass.status, 201);
+    const replayRow = await LessonAttempt.findById(replayAfterPass.body.attemptId).orFail();
+    await LessonAttempt.updateOne(
+      { _id: replayRow._id },
+      {
+        $set: {
+          results: replayRow.chapterSnapshot!.map((exercise) => ({
+            exerciseId: exercise.exerciseId,
+            stageId: exercise.stageId,
+            type: exercise.type,
+            result: ['speak', 'reply_speak'].includes(exercise.type ?? '') ? 'missed' : 'wrong',
+          })),
+          completedAt: new Date(),
+        },
+      },
+    );
+    const replayProgress = await request(user._id, `${first}/progress`, 'POST', {
+      attemptId: replayAfterPass.body.attemptId,
+      score: 0,
+    });
+    assert.equal(replayProgress.status, 200);
+    assert.equal(replayProgress.body.passed, true);
+    assert.equal(replayProgress.body.bestScore, score);
 
     for (let index = 1; index <= 3; index += 1) {
       const practice = await request(other._id, `${first}/attempts`, 'POST');
@@ -444,7 +477,7 @@ async function run() {
       assert.equal(
         (
           await request(
-            other._id === challengeUserId ? user._id : other._id,
+            challengeUserId.equals(other._id) ? testoutUser._id : other._id,
             `${challengePath}/conversations`,
             'POST',
             { attemptId: challengeAttemptId },
@@ -517,7 +550,7 @@ async function run() {
       assert.equal(
         (
           await request(
-            other._id === challengeUserId ? user._id : other._id,
+            challengeUserId.equals(other._id) ? testoutUser._id : other._id,
             `${challengePath}/progress`,
             'POST',
             { conversationId },
@@ -527,7 +560,15 @@ async function run() {
       );
       return result.body;
     }
-    const passing = await finishChallenge(user._id, 3, 1);
+    assert.equal(
+      (
+        await request(other._id, '/users/me', 'PATCH', {
+          settings: { unlockAll: true },
+        })
+      ).status,
+      200,
+    );
+    const passing = await finishChallenge(other._id, 3, 1);
     assert(
       (passing.score as number) >= env.LESSON_PASS_SCORE &&
         (passing.score as number) < chapterRow.testOutScore,
@@ -546,32 +587,44 @@ async function run() {
     }).lean();
     assert.equal(testoutRows.length, 1);
     assert.equal(testoutRows[0].lessonOrder, challengeOrder);
+    assert.equal(
+      (
+        await request(testoutUser._id, '/users/me', 'PATCH', {
+          settings: { unlockAll: false },
+        })
+      ).status,
+      200,
+    );
     const testoutList = await request(testoutUser._id, '/chapters');
     const completedChapter = (testoutList.body as unknown as typeof chapters).find(
       (row) => row.slug === chapterSlug,
     )!;
     assert.equal(completedChapter.completed, true);
     assert.equal(completedChapter.testedOut, true);
-    assert(completedChapter.lessons.slice(0, -1).every((row) => row.status !== 'completed'));
+    assert(completedChapter.lessons.slice(0, -1).every((row) => row.status === 'locked'));
     const exactUser = await User.create({
+      settings: { unlockAll: true },
       nativeLanguage: 'hi',
       level: 'beginner',
       goal: 'daily_conversation',
       placement: { selfReported: 'beginner' },
     });
     const mistakeUser = await User.create({
+      settings: { unlockAll: true },
       nativeLanguage: 'hi',
       level: 'beginner',
       goal: 'daily_conversation',
       placement: { selfReported: 'beginner' },
     });
     const directionsExactUser = await User.create({
+      settings: { unlockAll: true },
       nativeLanguage: 'hi',
       level: 'beginner',
       goal: 'daily_conversation',
       placement: { selfReported: 'beginner' },
     });
     const directionsMistakeUser = await User.create({
+      settings: { unlockAll: true },
       nativeLanguage: 'hi',
       level: 'beginner',
       goal: 'daily_conversation',
@@ -691,7 +744,7 @@ async function run() {
       const progress = await request(playerId, `${path}/progress`, 'POST', { conversationId: id });
       assert.equal(progress.status, 200);
       assert.equal(progress.body.score, knownMistake ? 95 : 100);
-      if (!playerId.equals(user._id)) assert.equal(progress.body.testedOut, true);
+      assert.equal(progress.body.testedOut, !playerId.equals(user._id));
       assert.equal(progress.body.completed, true);
       console.log(
         `${slug} ${knownMistake ? 'known mistake' : 'exact'}: score ${progress.body.score}, testedOut=${progress.body.testedOut}.`,
@@ -737,7 +790,23 @@ async function run() {
       assert.equal(progress.body.passed, true);
       console.log(`Completed ${role} through the chapter API.`);
     }
-    await playChallenge('introductions', user._id, false);
+    assert.deepEqual(
+      ((await request(user._id, '/chapters')).body as unknown as typeof chapters).flatMap((item) =>
+        item.lessons
+          .filter((lesson) => lesson.status === 'available')
+          .map((lesson) => [item.slug, lesson.role]),
+      ),
+      [[chapterSlug, 'challenge']],
+    );
+    await playChallenge(chapterSlug, user._id, false);
+    assert.deepEqual(
+      ((await request(user._id, '/chapters')).body as unknown as typeof chapters).flatMap((item) =>
+        item.lessons
+          .filter((lesson) => lesson.status === 'available')
+          .map((lesson) => [item.slug, lesson.role]),
+      ),
+      [['cafe', 'meet']],
+    );
     // Age this throwaway learner's memory to exercise spaced review immediately.
     const spacedReview = await LearnerItem.updateMany(
       { userId: user._id },
@@ -773,19 +842,6 @@ async function run() {
     await playChallenge('introductions', mistakeUser._id, true);
     await playChallenge('cafe', exactUser._id, false);
     await playChallenge('cafe', mistakeUser._id, true);
-    for (const playerId of [directionsExactUser._id, directionsMistakeUser._id]) {
-      for (const prerequisite of ['introductions', 'cafe']) {
-        for (const lesson of chapterSources.find((row) => row.chapter.slug === prerequisite)!
-          .chapter.lessons) {
-          await ChapterProgress.create({
-            userId: playerId,
-            chapterSlug: prerequisite,
-            lessonOrder: lesson.order,
-            passed: true,
-          });
-        }
-      }
-    }
     await playChallenge('directions', directionsExactUser._id, false);
     await playChallenge('directions', directionsMistakeUser._id, true);
     console.log(

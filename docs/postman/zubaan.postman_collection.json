@@ -549,7 +549,7 @@
               }
             ],
             "url": "{{baseUrl}}/chapters",
-            "description": "Chapter list ordered by level and order, with the learner's lesson status and best score. Uses x-user-id. Optional lang=hi. Each chapter includes passedLessons, the number of its lessons passed."
+            "description": "Chapter list ordered by level and order, with the learner's lesson status and best score. Uses x-user-id. Optional lang=hi. Each chapter includes passedLessons, the number of its lessons passed. The default path exposes one available lesson and locks all skipped chapters."
           },
           "event": [
             {
@@ -576,7 +576,7 @@
               }
             ],
             "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}",
-            "description": "Builds the whole lesson deterministically without saving attempts or progress. Optional lang=hi. Challenges return a dialogue lessonId; start them through the chapter attempt and conversation routes. Requires seeded chapter content."
+            "description": "Builds the whole lesson deterministically without saving attempts or progress. Optional lang=hi. Challenges return a dialogue lessonId; start them through the chapter attempt and conversation routes. Requires seeded chapter content. A locked lesson returns 403 LESSON_LOCKED."
           },
           "event": [
             {
@@ -602,7 +602,7 @@
               }
             ],
             "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/attempts",
-            "description": "Creates a chapter attempt and returns its id and served lesson. For the Challenge, use the returned attemptId with the chapter conversation route."
+            "description": "Creates a chapter attempt and returns its id and served lesson. For the Challenge, use the returned attemptId with the chapter conversation route. A locked lesson returns 403 LESSON_LOCKED."
           },
           "event": [
             {
@@ -640,7 +640,7 @@
               "mode": "raw",
               "raw": "{\"attemptId\":\"{{attemptId}}\"}"
             },
-            "description": "For a Challenge order, starts its scripted conversation with an owned chapter Challenge attempt. Returns conversationId and chapter binding."
+            "description": "For a Challenge order, starts its scripted conversation with an owned chapter Challenge attempt. Returns conversationId and chapter binding. A locked lesson returns 403 LESSON_LOCKED."
           },
           "event": [
             {
@@ -674,7 +674,7 @@
               "mode": "raw",
               "raw": "{\"attemptId\":\"{{attemptId}}\",\"score\":75}"
             },
-            "description": "Saves completed generated exercise lesson progress using a verified 0-100 score and an owned attempt."
+            "description": "Saves completed generated exercise lesson progress using a verified 0-100 score and an owned attempt. A locked lesson returns 403 LESSON_LOCKED."
           },
           "event": [
             {
@@ -708,7 +708,7 @@
               "mode": "raw",
               "raw": "{\"conversationId\":\"{{conversationId}}\"}"
             },
-            "description": "Scores a completed owned Challenge conversation on the server and saves chapter progress, including test-out when the threshold is met."
+            "description": "Scores a completed owned Challenge conversation on the server and saves chapter progress, including test-out when unlockAll is enabled and the threshold is met. A locked lesson returns 403 LESSON_LOCKED."
           },
           "event": [
             {
@@ -836,7 +836,7 @@
             "method": "POST",
             "header": [],
             "url": "{{baseUrl}}/onboarding",
-            "description": "Creates a user and returns a recommended chapter lesson. Auth: not required. Body: nativeLanguage (string, required, hi/ta/te/mr/bn/kn/ml/gu/pa/or); goal (string, required, daily_conversation/work/interviews/travel/confidence); level (string, required, beginner/elementary/intermediate/advanced); name (string, optional, trimmed, max 50 characters).",
+            "description": "Creates a user and returns a recommended chapter lesson. Auth: not required. Body: nativeLanguage (string, required, hi); goal (string, required, daily_conversation/work/interviews/travel/confidence); level (string, required, beginner/elementary/intermediate/advanced); name (string, optional, trimmed, max 50 characters).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nativeLanguage\": \"hi\",\n  \"goal\": \"work\",\n  \"level\": \"elementary\",\n  \"name\": \"Asha\"\n}",
@@ -1424,7 +1424,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"conversationId\": \"665f1a2b3c4d5e6f7a8b9c10\",\n  \"lessonId\": \"665f1a2b3c4d5e6f7a8b9c0e\",\n  \"status\": \"completed\",\n  \"messages\": [],\n  \"startedAt\": \"2026-10-27T00:00:00.000Z\",\n  \"feedback\": null,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 4,\n  \"lesson\": {\n    \"title\": \"Challenge\",\n    \"chat\": {\n      \"aiRole\": \"Colleague\",\n      \"userRole\": \"Learner\",\n      \"situation\": \"Meeting a colleague\",\n      \"goal\": \"Introduce yourself\",\n      \"turns\": [\n        {\n          \"ai\": \"Hi, what's your name?\",\n          \"sentenceId\": \"t1\",\n          \"hint\": {\n            \"en\": \"Say your name\",\n            \"hi\": \"???? ??? ?????\",\n            \"native\": \"???? ??? ?????\"\n          },\n          \"repeat\": \"What's your name?\"\n        }\n      ],\n      \"closingLine\": \"Nice to meet you.\"\n    },\n    \"sentences\": [\n      {\n        \"id\": \"t1\",\n        \"text\": \"My name is Asha.\"\n      }\n    ]\n  }\n}"
+              "body": "{\n  \"conversationId\": \"665f1a2b3c4d5e6f7a8b9c10\",\n  \"lessonId\": \"665f1a2b3c4d5e6f7a8b9c0e\",\n  \"status\": \"completed\",\n  \"messages\": [],\n  \"startedAt\": \"2026-10-27T00:00:00.000Z\",\n  \"feedback\": null,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 4,\n  \"lesson\": {\n    \"title\": \"Challenge\",\n    \"chat\": {\n      \"aiRole\": \"Colleague\",\n      \"userRole\": \"Learner\",\n      \"situation\": \"Meeting a colleague\",\n      \"goal\": \"Introduce yourself\",\n      \"turns\": [\n        {\n          \"ai\": \"Hi, what's your name?\",\n          \"sentenceId\": \"t1\",\n          \"hint\": {\n            \"en\": \"Say your name\",\n            \"hi\": \"अपना नाम बताइए\",\n            \"native\": \"अपना नाम बताइए\"\n          },\n          \"repeat\": \"What's your name?\"\n        }\n      ],\n      \"closingLine\": \"Nice to meet you.\"\n    },\n    \"sentences\": [\n      {\n        \"id\": \"t1\",\n        \"text\": \"My name is Asha.\"\n      }\n    ]\n  }\n}"
             },
             {
               "name": "400 validation error",
@@ -1442,7 +1442,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  },\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 4,\n  \"lesson\": {\n    \"title\": \"Challenge\",\n    \"chat\": {\n      \"aiRole\": \"Colleague\",\n      \"userRole\": \"Learner\",\n      \"situation\": \"Meeting a colleague\",\n      \"goal\": \"Introduce yourself\",\n      \"turns\": [\n        {\n          \"ai\": \"Hi, what's your name?\",\n          \"sentenceId\": \"t1\",\n          \"hint\": {\n            \"en\": \"Say your name\",\n            \"hi\": \"???? ??? ?????\",\n            \"native\": \"???? ??? ?????\"\n          },\n          \"repeat\": \"What's your name?\"\n        }\n      ],\n      \"closingLine\": \"Nice to meet you.\"\n    },\n    \"sentences\": [\n      {\n        \"id\": \"t1\",\n        \"text\": \"My name is Asha.\"\n      }\n    ]\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
             },
             {
               "name": "401 unauthorized",
@@ -1460,7 +1460,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  },\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 4,\n  \"lesson\": {\n    \"title\": \"Challenge\",\n    \"chat\": {\n      \"aiRole\": \"Colleague\",\n      \"userRole\": \"Learner\",\n      \"situation\": \"Meeting a colleague\",\n      \"goal\": \"Introduce yourself\",\n      \"turns\": [\n        {\n          \"ai\": \"Hi, what's your name?\",\n          \"sentenceId\": \"t1\",\n          \"hint\": {\n            \"en\": \"Say your name\",\n            \"hi\": \"???? ??? ?????\",\n            \"native\": \"???? ??? ?????\"\n          },\n          \"repeat\": \"What's your name?\"\n        }\n      ],\n      \"closingLine\": \"Nice to meet you.\"\n    },\n    \"sentences\": [\n      {\n        \"id\": \"t1\",\n        \"text\": \"My name is Asha.\"\n      }\n    ]\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
             },
             {
               "name": "404 not found",
@@ -1478,7 +1478,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  },\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 4,\n  \"lesson\": {\n    \"title\": \"Challenge\",\n    \"chat\": {\n      \"aiRole\": \"Colleague\",\n      \"userRole\": \"Learner\",\n      \"situation\": \"Meeting a colleague\",\n      \"goal\": \"Introduce yourself\",\n      \"turns\": [\n        {\n          \"ai\": \"Hi, what's your name?\",\n          \"sentenceId\": \"t1\",\n          \"hint\": {\n            \"en\": \"Say your name\",\n            \"hi\": \"???? ??? ?????\",\n            \"native\": \"???? ??? ?????\"\n          },\n          \"repeat\": \"What's your name?\"\n        }\n      ],\n      \"closingLine\": \"Nice to meet you.\"\n    },\n    \"sentences\": [\n      {\n        \"id\": \"t1\",\n        \"text\": \"My name is Asha.\"\n      }\n    ]\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
             }
           ]
         }
@@ -2093,7 +2093,7 @@
             "method": "POST",
             "header": [],
             "url": "{{baseUrl}}/onboarding",
-            "description": "Creates a user and returns a recommended chapter lesson. Auth: not required. Body: nativeLanguage (string, required, hi/ta/te/mr/bn/kn/ml/gu/pa/or); goal (string, required, daily_conversation/work/interviews/travel/confidence); level (string, required, beginner/elementary/intermediate/advanced); name (string, optional, trimmed, max 50 characters).",
+            "description": "Creates a user and returns a recommended chapter lesson. Auth: not required. Body: nativeLanguage (string, required, hi); goal (string, required, daily_conversation/work/interviews/travel/confidence); level (string, required, beginner/elementary/intermediate/advanced); name (string, optional, trimmed, max 50 characters).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nativeLanguage\": \"hi\",\n  \"goal\": \"work\",\n  \"level\": \"elementary\",\n  \"name\": \"Asha\"\n}",
@@ -2219,6 +2219,49 @@
           "response": []
         },
         {
+          "name": "PATCH /users/me - unlock this disposable learner for Challenge",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me",
+            "description": "Opens the Challenge early for this disposable smoke-flow learner.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"settings\": {\n    \"unlockAll\": true\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"name\", \"nativeLanguage\", \"goal\", \"level\", \"dailyGoalMinutes\", \"placement\", \"settings\"]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "GET /chapters - list chapter recipes",
           "request": {
             "method": "GET",
@@ -2229,7 +2272,7 @@
               }
             ],
             "url": "{{baseUrl}}/chapters",
-            "description": "Chapter list ordered by level and order, with the learner's lesson status and best score. Uses x-user-id. Optional lang=hi. Each chapter includes passedLessons, the number of its lessons passed."
+            "description": "Chapter list ordered by level and order, with the learner's lesson status and best score. Uses x-user-id. Optional lang=hi. Each chapter includes passedLessons, the number of its lessons passed. The default path exposes one available lesson and locks all skipped chapters."
           },
           "event": [
             {
@@ -2258,7 +2301,7 @@
               }
             ],
             "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/attempts",
-            "description": "Creates a chapter attempt and returns its id and served lesson. For the Challenge, use the returned attemptId with the chapter conversation route."
+            "description": "Creates a chapter attempt and returns its id and served lesson. For the Challenge, use the returned attemptId with the chapter conversation route. A locked lesson returns 403 LESSON_LOCKED."
           },
           "event": [
             {
@@ -2296,7 +2339,7 @@
               "mode": "raw",
               "raw": "{\"attemptId\":\"{{attemptId}}\"}"
             },
-            "description": "For a Challenge order, starts its scripted conversation with an owned chapter Challenge attempt. Returns conversationId and chapter binding."
+            "description": "For a Challenge order, starts its scripted conversation with an owned chapter Challenge attempt. Returns conversationId and chapter binding. A locked lesson returns 403 LESSON_LOCKED."
           },
           "event": [
             {
@@ -2432,7 +2475,7 @@
               "mode": "raw",
               "raw": "{\"conversationId\":\"{{conversationId}}\"}"
             },
-            "description": "Scores a completed owned Challenge conversation on the server and saves chapter progress, including test-out when the threshold is met."
+            "description": "Scores a completed owned Challenge conversation on the server and saves chapter progress, including test-out when unlockAll is enabled and the threshold is met. A locked lesson returns 403 LESSON_LOCKED."
           },
           "event": [
             {

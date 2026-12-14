@@ -8,6 +8,7 @@ import { ChapterTranslation } from '../models/ChapterTranslation.js';
 import { ChapterProgress } from '../models/ChapterProgress.js';
 import { User } from '../models/User.js';
 import { chapterSources } from '../content/chapters/index.js';
+import type { listChapters } from '../services/chapterService.js';
 import { computeChapterPath } from '../utils/chapter-path.js';
 
 const source = chapterSources.find(({ chapter }) => chapter.slug === 'introductions')!;
@@ -67,7 +68,7 @@ assert.equal(tested.items[3].status, 'available');
 const elementary = computeChapterPath(chapters, [], 'elementary');
 assert.deepEqual(
   elementary.items.map((item) => item.status),
-  ['available', 'available', 'available', 'available', 'locked'],
+  ['locked', 'locked', 'locked', 'available', 'locked'],
 );
 assert.equal(elementary.items[0].skippedBelowStart, true);
 assert.equal(elementary.chapterPath.totalChapters, 2);
@@ -151,16 +152,35 @@ async function run() {
     const listCold = await request('/chapters');
     const listWarm = await request('/chapters');
     assert.equal(listCold.status, 200);
-    const listed = listCold.body as unknown as Array<{
-      slug: string;
-      status: string;
-      isCurrent: boolean;
-    }>;
-    assert.deepEqual(
-      listed.map((chapter) => chapter.status),
-      ['available', 'locked', 'locked', 'locked', 'locked'],
-    );
+    type Listing = Awaited<ReturnType<typeof listChapters>>;
+    const listed = listCold.body as unknown as Listing;
+    function assertFreshPath(listing: Listing, currentSlug: string) {
+      assert.deepEqual(
+        listing.flatMap((chapter) =>
+          chapter.lessons
+            .filter(({ status }) => status === 'available')
+            .map(({ order }) => [chapter.slug, order]),
+        ),
+        [[currentSlug, 1]],
+      );
+      for (const chapter of listing) {
+        if (!chapter.skippedBelowStart) continue;
+        assert.equal(chapter.status, 'locked');
+        assert(chapter.lessons.every(({ status }) => status === 'locked'));
+      }
+    }
     assert.equal(listed[0].isCurrent, true);
+    assertFreshPath(listed, 'introductions');
+    const elementaryUser = await User.create({
+      nativeLanguage: 'hi',
+      level: 'elementary',
+      goal: 'work',
+      placement: { selfReported: 'elementary' },
+    });
+    assertFreshPath(
+      (await request('/chapters', elementaryUser._id)).body as unknown as Listing,
+      'office',
+    );
     for (const suffix of [
       '/chapters/interview/lessons/1',
       '/chapters/interview/lessons/1/attempts',
@@ -189,6 +209,12 @@ async function run() {
       lessonRole: 'meet',
       lessonTitle: hi.chapter.lessons['1'].title,
     });
+    const unsupportedOnboarding = await fetch(base + '/onboarding', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ nativeLanguage: 'ta', goal: 'work', level: 'beginner' }),
+    });
+    assert.equal(unsupportedOnboarding.status, 400);
     const post = await fetch(base + '/onboarding', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -243,21 +269,25 @@ async function run() {
       nativeLanguage: 'hi',
       level: 'beginner',
       goal: 'work',
-      placement: { selfReported: 'beginner', measured: 'intermediate' },
+      placement: { selfReported: 'beginner', measured: 'advanced' },
     });
     const measuredHome = await request('/home', measured._id);
     assert.equal(
       (measuredHome.body.chapterPath as { currentChapterSlug: string }).currentChapterSlug,
       'interview',
     );
-    const measuredList = (await request('/chapters', measured._id)).body as unknown as Array<{
-      skippedBelowStart: boolean;
-      status: string;
-    }>;
-    assert.deepEqual(
-      measuredList.map((chapter) => chapter.status),
-      ['available', 'available', 'available', 'available', 'available'],
-    );
+    const measuredList = (await request('/chapters', measured._id)).body as unknown as Listing;
+    assertFreshPath(measuredList, 'interview');
+    const sample = (listing: Listing) =>
+      listing.map((chapter) => ({
+        slug: chapter.slug,
+        status: chapter.status,
+        isCurrent: chapter.isCurrent,
+        skippedBelowStart: chapter.skippedBelowStart,
+        lessons: chapter.lessons.map(({ role, status }) => ({ role, status })),
+      }));
+    console.log(`Fresh beginner: ${JSON.stringify(sample(listed))}`);
+    console.log(`Above last chapter: ${JSON.stringify(sample(measuredList))}`);
     assert.deepEqual(
       measuredList.map((chapter) => chapter.skippedBelowStart),
       [true, true, true, true, false],
