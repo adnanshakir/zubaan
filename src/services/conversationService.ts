@@ -131,12 +131,13 @@ type ConversationScript = {
   sentences: readonly Pick<Sentence, 'id' | 'text'>[];
 };
 
-function translatedLine(chat: Chat, text: string): string {
+function translatedLine(chat: Chat, text: string, fallback?: string): string {
   if (text === chat.closingLine) return chat.closingNative;
   for (const turn of chat.turns) {
     if (text === turn.ai) return turn.native;
     if (text === turn.repeat) return turn.repeatNative;
   }
+  if (fallback !== undefined) return fallback;
   throw new ApiError(500, 'AI line has no translation', 'INVALID_CHAPTER_CONTENT');
 }
 
@@ -152,17 +153,31 @@ function translatedScript(saved: ConversationScript, slug: string): Conversation
   if (!source)
     throw new ApiError(500, 'Challenge translation is missing', 'INVALID_CHAPTER_CONTENT');
   const current = buildChallenge(source.chapter, source.translations.hi!.chapter).chat;
+  const legacyDirections = slug === 'directions';
   return {
     ...script,
     lang: script.lang ?? 'hi',
     chat: {
       ...script.chat,
-      closingNative: script.chat.closingNative ?? translatedLine(current, script.chat.closingLine),
-      turns: script.chat.turns.map((turn) => ({
-        ...turn,
-        native: turn.native ?? translatedLine(current, turn.ai),
-        repeatNative: turn.repeatNative ?? translatedLine(current, turn.repeat),
-      })),
+      closingNative:
+        script.chat.closingNative ??
+        (legacyDirections
+          ? current.closingNative
+          : translatedLine(current, script.chat.closingLine)),
+      turns: script.chat.turns.map((turn, index) => {
+        const currentTurn = current.turns[index];
+        return {
+          ...turn,
+          native: turn.native ?? translatedLine(current, turn.ai),
+          repeatNative:
+            turn.repeatNative ??
+            translatedLine(
+              current,
+              turn.repeat,
+              legacyDirections ? currentTurn?.repeatNative : undefined,
+            ),
+        };
+      }),
     },
   };
 }

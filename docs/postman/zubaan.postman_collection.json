@@ -1360,7 +1360,7 @@
             "description": "Sends a typed answer to an owned scripted Chapter Challenge. Uses x-user-id. Text is trimmed and must contain 1 to 500 characters. The reply may use the configured TTS provider.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"text\": \"I moved in last week.\"\n}",
+              "raw": "{\n  \"text\": \"{{challengeAnswer}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2779,7 +2779,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"conversationId\": \"6b1fae1097966e0c02d2e654\",\n  \"attemptId\": \"6b1fae1097966e0c02d2e653\",\n  \"status\": \"completed\",\n  \"durationSec\": 0,\n  \"userTurns\": 6,\n  \"feedback\": {\n    \"userTurns\": 6,\n    \"durationSec\": 0,\n    \"mistakeCount\": 0,\n    \"corrections\": [],\n    \"targetPhrases\": {\n      \"used\": [\n        \"Hi, I'm Ravi. Nice to meet you.\",\n        \"I'm from Pune.\",\n        \"I live in Delhi.\",\n        \"I work as a teacher.\",\n        \"Sorry, could you say that again, please?\",\n        \"Nice to meet you too.\"\n      ],\n      \"missed\": []\n    }\n  }\n}"
+              "body": "{\n  \"conversationId\": \"6b1fae1097966e0c02d2e654\",\n  \"attemptId\": \"6b1fae1097966e0c02d2e653\",\n  \"status\": \"completed\",\n  \"durationSec\": 0,\n  \"userTurns\": 1,\n  \"feedback\": {\n    \"userTurns\": 1,\n    \"durationSec\": 0,\n    \"mistakeCount\": 0,\n    \"corrections\": [],\n    \"targetPhrases\": {\n      \"used\": [\n        \"Hi, I'm Ravi. Nice to meet you.\"\n      ],\n      \"missed\": [\n        \"I'm from Pune.\",\n        \"I live in Delhi.\",\n        \"I work as a teacher.\",\n        \"Sorry, could you say that again, please?\",\n        \"Nice to meet you too.\"\n      ]\n    }\n  }\n}"
             }
           ]
         },

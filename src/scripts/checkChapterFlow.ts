@@ -1059,8 +1059,10 @@ async function run() {
       const snapshot = structuredClone(saved.challengeSnapshot) as {
         lang?: string;
         chat: {
+          closingLine: string;
           closingNative?: string;
           turns: {
+            repeat: string;
             native?: string;
             repeatNative?: string;
             hint: { native?: string; hi?: string };
@@ -1069,6 +1071,12 @@ async function run() {
       };
       delete snapshot.lang;
       delete snapshot.chat.closingNative;
+      const legacyDirectionsRepeat = 'Sorry, which way are you headed?';
+      const legacyDirectionsClosing = 'You found it, Ravi. Have a safe trip!';
+      if (slug === 'directions') {
+        snapshot.chat.turns[0].repeat = legacyDirectionsRepeat;
+        snapshot.chat.closingLine = legacyDirectionsClosing;
+      }
       for (const turn of snapshot.chat.turns) {
         delete turn.native;
         delete turn.repeatNative;
@@ -1098,7 +1106,10 @@ async function run() {
             text: 'Pineapple',
           });
           assert.equal(repeated.status, 200);
-          assert.equal(repeated.body.reply, turn.repeat);
+          assert.equal(
+            repeated.body.reply,
+            slug === 'directions' && index === 0 ? legacyDirectionsRepeat : turn.repeat,
+          );
           assert.equal(repeated.body.native, turn.repeatNative);
         }
         const moved = await request(playerId, `/conversations/${id}/turns`, 'POST', {
@@ -1111,6 +1122,9 @@ async function run() {
             ? script.chat.closingNative
             : script.chat.turns[index + 1].native,
         );
+        if (slug === 'directions' && index === script.chat.turns.length - 1) {
+          assert.equal(moved.body.reply, legacyDirectionsClosing);
+        }
       }
       // Simulate pre-contract saved messages and played scripts on a resumed conversation.
       await Conversation.updateOne(
@@ -1124,6 +1138,19 @@ async function run() {
       );
       const resumed = await request(playerId, `/conversations/${id}`);
       assert.equal(resumed.status, 200);
+      if (slug === 'directions') {
+        const lesson = resumed.body.lesson as {
+          chat: {
+            closingLine: string;
+            closingNative: string;
+            turns: { repeat: string; repeatNative: string }[];
+          };
+        };
+        assert.equal(lesson.chat.closingLine, legacyDirectionsClosing);
+        assert.equal(lesson.chat.closingNative, script.chat.closingNative);
+        assert.equal(lesson.chat.turns[0].repeat, legacyDirectionsRepeat);
+        assert.equal(lesson.chat.turns[0].repeatNative, script.chat.turns[0].repeatNative);
+      }
       const messages = resumed.body.messages as { role: string; native?: string }[];
       assert(
         messages.filter((message) => message.role === 'ai').every((message) => message.native),
