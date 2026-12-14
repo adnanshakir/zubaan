@@ -275,21 +275,6 @@ function latinWordCount(text: string): number {
 }
 
 function checkTurn(turn: ScriptTurn, target: string, userText: string): TurnCheck {
-  const answerWords = tokenize(userText);
-  const known = (turn.knownMistakes ?? []).filter((mistake) =>
-    containsPhrase(answerWords, mistake.wrong),
-  );
-  if (known.length > 0) {
-    return {
-      outcome: 'close',
-      corrected: target,
-      explanation: known
-        .slice(0, 2)
-        .map((mistake) => mistake.explanation)
-        .join(' '),
-      mistakeType: known[0].type,
-    };
-  }
   const candidates = [target, ...(turn.alternatives ?? [])];
   const grammar = checkGrammar(userText);
   const grammarCheck: TurnCheck | null = grammar
@@ -314,6 +299,24 @@ function checkTurn(turn: ScriptTurn, target: string, userText: string): TurnChec
           0,
         );
   const selected = checks[bestIndex] ?? OFF;
+  const answerWords = tokenize(userText);
+  const known = (turn.knownMistakes ?? []).filter((mistake) => {
+    if (!containsPhrase(answerWords, mistake.wrong)) return false;
+    return !(
+      mistake.wrong.toLowerCase() === 'how many' && containsPhrase(answerWords, 'how many minutes')
+    );
+  });
+  if (known.length > 0) {
+    return {
+      outcome: 'close',
+      corrected: target,
+      explanation: known
+        .slice(0, 2)
+        .map((mistake) => mistake.explanation)
+        .join(' '),
+      mistakeType: known[0].type,
+    };
+  }
   if (exactIndex >= 0) {
     return checks[exactIndex];
   }
@@ -340,6 +343,13 @@ export function stepScript(
   userText: string,
 ): ScriptStep {
   const turns = chat.turns;
+  const sentenceById = new Map<string, string>();
+  for (const sentence of sentences) {
+    const previous = sentenceById.get(sentence.id);
+    if (previous !== undefined && previous !== sentence.text)
+      throw new Error(`Ambiguous scripted sentence ID ${sentence.id}`);
+    sentenceById.set(sentence.id, sentence.text);
+  }
   const turn = turns[state.turnIndex];
   if (!turn) {
     return {
@@ -351,16 +361,16 @@ export function stepScript(
       check: OFF,
     };
   }
-  const sentence = sentences.find((item) => item.id === turn.sentenceId);
-  if (!sentence) {
+  const sentence = sentenceById.get(turn.sentenceId);
+  if (sentence === undefined) {
     throw new Error(`Scripted lesson turn references unknown sentence ${turn.sentenceId}`);
   }
-  const check = checkTurn(turn, sentence.text, userText);
+  const check = checkTurn(turn, sentence, userText);
   const attempts = state.attempts + 1;
   const otherTurnMatch = turns.some((otherTurn, index) => {
     if (index === state.turnIndex) return false;
-    const otherSentence = sentences.find((item) => item.id === otherTurn.sentenceId);
-    return otherSentence !== undefined && matchedWordRatio(otherSentence.text, userText) >= 0.8;
+    const otherSentence = sentenceById.get(otherTurn.sentenceId);
+    return otherSentence !== undefined && matchedWordRatio(otherSentence, userText) >= 0.8;
   });
   if (check.outcome === 'off' && otherTurnMatch) {
     if (attempts < MAX_ATTEMPTS) {

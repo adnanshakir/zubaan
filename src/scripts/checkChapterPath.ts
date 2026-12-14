@@ -44,6 +44,34 @@ assert.deepEqual(
 );
 assert.equal(initial.recommendedChapterLesson?.lessonOrder, 1);
 assert.deepEqual(initial, computeChapterPath(chapters, [], 'beginner'));
+const interstitialChallenge = {
+  ...chapters[0],
+  lessons: [
+    { order: 1, role: 'meet' as const, title: 'Meet', length: 1 },
+    { order: 2, role: 'challenge' as const, title: 'Challenge', length: 1 },
+    { order: 3, role: 'speak' as const, title: 'Speak', length: 1 },
+  ],
+};
+const beforeChallenge = computeChapterPath([interstitialChallenge], [], 'beginner');
+assert.deepEqual(
+  beforeChallenge.items[0].lessons.map(({ status }) => status),
+  ['available', 'locked', 'locked'],
+);
+const challengeAvailable = computeChapterPath(
+  [interstitialChallenge],
+  [row('introductions', 1)],
+  'beginner',
+);
+assert.deepEqual(
+  challengeAvailable.items[0].lessons.map(({ status }) => status),
+  ['completed', 'available', 'locked'],
+);
+const practiceAvailable = computeChapterPath(
+  [interstitialChallenge],
+  [row('introductions', 1), row('introductions', 2)],
+  'beginner',
+);
+assert.equal(practiceAvailable.items[0].lessons[2].status, 'available');
 const introductionsPassed = source.chapter.lessons.map((lesson) =>
   row('introductions', lesson.order),
 );
@@ -209,12 +237,17 @@ async function run() {
       lessonRole: 'meet',
       lessonTitle: hi.chapter.lessons['1'].title,
     });
-    const unsupportedOnboarding = await fetch(base + '/onboarding', {
+    const tamilOnboarding = await fetch(base + '/onboarding', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ nativeLanguage: 'ta', goal: 'work', level: 'beginner' }),
     });
-    assert.equal(unsupportedOnboarding.status, 400);
+    assert.equal(tamilOnboarding.status, 201);
+    const tamilUser = (await tamilOnboarding.json()) as {
+      userId: string;
+      recommendedChapterLesson: unknown;
+    };
+    assert.deepEqual(tamilUser.recommendedChapterLesson, homeCold.body.recommendedChapterLesson);
     const post = await fetch(base + '/onboarding', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -223,10 +256,17 @@ async function run() {
     assert.equal(post.status, 201);
     const onboarded = (await post.json()) as {
       userId: string;
+      chapterAvailable: boolean;
       recommendedChapterLesson: unknown;
     };
     assert.deepEqual(onboarded.recommendedChapterLesson, homeCold.body.recommendedChapterLesson);
-    assert.deepEqual(Object.keys(onboarded).sort(), ['recommendedChapterLesson', 'user', 'userId']);
+    assert.equal(onboarded.chapterAvailable, true);
+    assert.deepEqual(Object.keys(onboarded).sort(), [
+      'chapterAvailable',
+      'recommendedChapterLesson',
+      'user',
+      'userId',
+    ]);
     assert.deepEqual(
       (await request('/home', new mongoose.Types.ObjectId(onboarded.userId))).body
         .recommendedChapterLesson,
@@ -304,6 +344,29 @@ async function run() {
         .allCompleted,
       true,
     );
+    const introduction = await Chapter.findOne({ slug: 'introductions' }).select('_id').lean();
+    assert(introduction);
+    await ChapterTranslation.deleteOne({ chapterId: introduction._id, lang: 'hi' });
+    await Chapter.updateMany({}, { $set: { version: 'fallback-check' } });
+    const unavailableHome = await request('/home');
+    assert.equal(unavailableHome.status, 200);
+    assert.equal(unavailableHome.body.chapterAvailable, false);
+    assert.equal(unavailableHome.body.chapterPath, null);
+    assert.equal(unavailableHome.body.recommendedChapterLesson, null);
+    const unavailableOnboarding = await fetch(base + '/onboarding', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ nativeLanguage: 'hi', goal: 'work', level: 'beginner' }),
+    });
+    assert.equal(unavailableOnboarding.status, 201);
+    const onboardingFallback = (await unavailableOnboarding.json()) as {
+      userId: string;
+      chapterAvailable: boolean;
+      recommendedChapterLesson: unknown;
+    };
+    assert.equal(onboardingFallback.chapterAvailable, false);
+    assert.equal(onboardingFallback.recommendedChapterLesson, null);
+    assert(await User.exists({ _id: onboardingFallback.userId }));
     const count = (commands: string[]) =>
       commands.filter((command) => command === 'find:chapterprogresses').length;
     assert.equal(count(listCold.commands), 1);
@@ -324,24 +387,38 @@ async function run() {
     );
   } finally {
     recording = null;
-    if (server)
-      await new Promise<void>((resolve, reject) =>
-        server!.close((error) => (error ? reject(error) : resolve())),
-      );
-    if (ownsDatabase) {
-      assert.equal(mongoose.connection.name, testDatabase);
-      assert(testDatabase.startsWith('jubaan_path_'));
-      await mongoose.connection.dropDatabase();
-      console.log('Deleted the isolated chapter path test database.');
+    const cleanupErrors: unknown[] = [];
+    if (server) {
+      try {
+        await new Promise<void>((resolve, reject) =>
+          server!.close((error) => (error ? reject(error) : resolve())),
+        );
+      } catch (error) {
+        cleanupErrors.push(error);
+      }
     }
-    await mongoose.disconnect();
+    if (ownsDatabase) {
+      try {
+        assert.equal(mongoose.connection.name, testDatabase);
+        assert(testDatabase.startsWith('jubaan_path_'));
+        await mongoose.connection.dropDatabase();
+        console.log('Deleted the isolated chapter path test database.');
+      } catch (error) {
+        cleanupErrors.push(error);
+      }
+    }
+    try {
+      await mongoose.disconnect();
+    } catch (error) {
+      cleanupErrors.push(error);
+    }
+    if (cleanupErrors.length > 0) {
+      console.error('Chapter path cleanup failed.', cleanupErrors);
+      process.exitCode = 1;
+    }
   }
 }
 run().catch((error: unknown) => {
-  console.error(
-    error instanceof assert.AssertionError
-      ? error.message
-      : 'Chapter path check failed; check database access.',
-  );
+  console.error('Chapter path check failed.', error);
   process.exitCode = 1;
 });

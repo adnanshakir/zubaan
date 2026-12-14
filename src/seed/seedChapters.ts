@@ -47,9 +47,17 @@ async function runSeed(): Promise<void> {
   try {
     // Upserts: no deletion, no learner data, no writes to existing lesson collections.
     for (const source of chapterSources) {
+      const previous = await Chapter.findOne({ slug: source.chapter.slug })
+        .select('exerciseSlugs')
+        .lean();
       const chapter = await Chapter.findOneAndUpdate(
         { slug: source.chapter.slug },
-        { $set: chapterSchema.parse(source.chapter) },
+        {
+          $set: chapterSchema.parse({
+            ...source.chapter,
+            exerciseSlugs: previous?.exerciseSlugs ?? [],
+          }),
+        },
         { upsert: true, returnDocument: 'after', runValidators: true },
       );
       if (!chapter) throw new Error(`Seeded chapter could not be loaded: ${source.chapter.slug}`);
@@ -92,7 +100,15 @@ async function runSeed(): Promise<void> {
         .update(`${source.chapter.slug}-content-v${source.chapter.slug === 'cafe' ? 5 : 2}`)
         .update(JSON.stringify(source))
         .digest('hex');
-      await Chapter.updateOne({ _id: chapter._id }, { $set: { version } });
+      await Chapter.updateOne(
+        { _id: chapter._id },
+        {
+          $set: {
+            version,
+            exerciseSlugs: source.exercises.map((exercise) => exercise.slug),
+          },
+        },
+      );
     }
     console.log(
       `Seeded ${chapterSources.length} chapters, ${chapterSources.reduce((total, source) => total + source.items.length, 0)} items and ${chapterSources.reduce((total, source) => total + source.exercises.length, 0)} exercises with Hindi translations.`,

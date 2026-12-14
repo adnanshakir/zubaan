@@ -69,11 +69,6 @@ export async function startChapterChallengeConversation(
   if (!isValidObjectId(attemptId)) throw new ApiError(400, 'Invalid attemptId');
   await assertChapterLessonUnlocked(user, slug, order);
   const userId = user._id;
-  const chapter = await Chapter.findOne({ slug }).lean();
-  const recipe = chapter?.lessons.find((lesson) => lesson.order === order);
-  if (!chapter || !recipe || recipe.role !== 'challenge')
-    throw new ApiError(404, 'Chapter Challenge not found');
-  if (!chapter.dialogue) throw new ApiError(500, 'Chapter Challenge has no dialogue');
   const attempt = await LessonAttempt.findOne({
     _id: attemptId,
     userId,
@@ -81,7 +76,6 @@ export async function startChapterChallengeConversation(
     role: 'challenge',
     chapterSlug: slug,
     lessonOrder: order,
-    lessonId: chapter._id,
   });
   const served = attempt?.chapterLesson as
     | { lessonId?: string; meta?: { chapterSlug?: string; order?: number; role?: string } }
@@ -89,24 +83,25 @@ export async function startChapterChallengeConversation(
   if (
     !attempt ||
     attempt.completedAt ||
-    served?.lessonId !== chapter._id.toString() ||
+    !attempt.lessonId ||
+    served?.lessonId !== attempt.lessonId.toString() ||
     served.meta?.chapterSlug !== slug ||
     served.meta.order !== order ||
     served.meta.role !== 'challenge'
   ) {
     throw new ApiError(400, 'Attempt does not belong to this Challenge and user');
   }
+  const script = attempt.challengeSnapshot as ChallengeSnapshot | undefined;
+  if (
+    !script ||
+    !script.chat?.turns?.length ||
+    script.turnCount !== script.chat.turns.length ||
+    script.scoringRule !== 'first_attempt'
+  )
+    throw new ApiError(400, 'Challenge attempt has no valid script snapshot');
   if (await Conversation.exists({ attemptId: attempt._id }))
     throw new ApiError(409, 'Challenge attempt already has a conversation');
-  const lang = resolveLang(undefined, user);
-  const translation = await ChapterTranslation.findOne({
-    chapterId: chapter._id,
-    lang: lang as Language,
-  }).lean();
-  if (!translation)
-    throw new ApiError(404, 'Chapter content translation not found', 'TRANSLATION_NOT_FOUND');
-  const script = buildChallenge(chapter, translation.data);
-  return createChapterConversation(userId, chapter._id, script.chat, attemptId, slug, order);
+  return createChapterConversation(userId, attempt.lessonId, script, attemptId, slug, order);
 }
 
 type ConversationScript = {
@@ -114,6 +109,19 @@ type ConversationScript = {
   chat: Chat;
   sentences: readonly Pick<Sentence, 'id' | 'text'>[];
 };
+type ChallengeSnapshot = ConversationScript & {
+  turnCount: number;
+  scoringRule: 'first_attempt';
+};
+
+function savedPlayedScript(conversation: {
+  playedScript?: unknown;
+}): ConversationScript | undefined {
+  const script = conversation.playedScript as ConversationScript | undefined;
+  return script?.title && script.chat?.turns?.length && Array.isArray(script.sentences)
+    ? script
+    : undefined;
+}
 
 async function getChapterScript(
   chapterId: Types.ObjectId,
@@ -138,12 +146,12 @@ async function getChapterScript(
 async function createChapterConversation(
   userId: Types.ObjectId,
   chapterId: Types.ObjectId,
-  chat: Chat,
+  lesson: ConversationScript,
   attemptId: string,
   chapterSlug: string,
   lessonOrder: number,
 ) {
-  const opening = chat.turns[0];
+  const opening = lesson.chat.turns[0];
   if (!opening) throw new ApiError(400, 'Lesson has no conversation turns');
   const openingAudioUrl = await synthesizeConversationAudio(opening.ai);
 
@@ -154,6 +162,7 @@ async function createChapterConversation(
     chapterSlug,
     lessonOrder,
     status: 'active',
+    playedScript: lesson,
     messages: [
       {
         role: 'ai',
@@ -170,7 +179,7 @@ async function createChapterConversation(
     attemptId: conversation.attemptId?.toString() ?? null,
     status: conversation.status,
     messages: conversation.messages.map(toConversationMessage),
-    turnsRemaining: chat.turns.length * 3,
+    turnsRemaining: lesson.chat.turns.length * 3,
     chapterSlug,
     lessonOrder,
   };
@@ -214,67 +223,18 @@ export async function takeConversationTurn(
     user._id,
     conversationId,
   );
-  const lesson = await getChapterScript(
-    conversation.lessonId,
-    chapterSlug,
-    lessonOrder,
-    resolveLang(undefined, user),
-  );
+  const lesson =
+    savedPlayedScript(conversation) ??
+    (await getChapterScript(
+      conversation.lessonId,
+      chapterSlug,
+      lessonOrder,
+      resolveLang(undefined, user),
+    ));
   const chat = lesson.chat;
   const maxTurns = chat.turns.length * 3;
-
-  // Atomic conditional update: append user message only if conversation is
-  // active and current user turns are below maxTurns.
-  const userMessage = {
-    role: 'user' as const,
-    text: input.text,
-    audioUrl: null,
-    createdAt: new Date(),
-  };
-
-  const updatedConversation = await Conversation.findOneAndUpdate(
-    {
-      _id: conversationId,
-      userId: user._id,
-      status: 'active',
-      // Only match if the number of user messages is below maxTurns
-      $expr: {
-        $lt: [
-          {
-            $size: {
-              $filter: {
-                input: '$messages',
-                as: 'msg',
-                cond: { $eq: ['$$msg.role', 'user'] },
-              },
-            },
-          },
-          maxTurns,
-        ],
-      },
-    },
-    {
-      $push: { messages: userMessage },
-    },
-    { returnDocument: 'after' },
-  );
-
-  if (!updatedConversation) {
-    throw new ApiError(
-      409,
-      'Cannot take turn: conversation is not active or has reached the maximum number of turns',
-    );
-  }
-
-  const completedUserTurns = countUserTurns(updatedConversation.messages);
-  const turnsRemaining = Math.max(0, maxTurns - completedUserTurns);
-
-  const lastUserMsg = [...updatedConversation.messages].reverse().find((m) => m.role === 'user');
-  const scriptState: ScriptState = updatedConversation.script
-    ? {
-        turnIndex: updatedConversation.script.turnIndex,
-        attempts: updatedConversation.script.attempts,
-      }
+  const scriptState: ScriptState = conversation.script
+    ? { turnIndex: conversation.script.turnIndex, attempts: conversation.script.attempts }
     : { turnIndex: 0, attempts: 0 };
   const step = stepScript(
     {
@@ -296,13 +256,6 @@ export async function takeConversationTurn(
     scriptState,
     input.text,
   );
-  if (!lastUserMsg) {
-    throw new ApiError(500, 'Conversation user message was not saved');
-  }
-  lastUserMsg.turnIndex = scriptState.turnIndex;
-  lastUserMsg.outcome = step.outcome;
-  updatedConversation.script = step.state;
-
   const correction =
     step.outcome !== 'moved_on' && step.check.corrected
       ? {
@@ -311,22 +264,65 @@ export async function takeConversationTurn(
           type: step.check.mistakeType,
         }
       : null;
-  lastUserMsg.correction = correction;
   const aiAudioUrl = await synthesizeConversationAudio(step.reply);
-  updatedConversation.messages.push({
-    role: 'ai',
-    text: step.reply,
-    audioUrl: aiAudioUrl,
-    turnIndex: step.finished ? chat.turns.length - 1 : step.state.turnIndex,
-    revealHint: step.revealHint,
-    createdAt: new Date(),
-  });
-
+  const now = new Date();
+  const messages = [
+    {
+      role: 'user' as const,
+      text: input.text,
+      audioUrl: null,
+      correction,
+      turnIndex: scriptState.turnIndex,
+      outcome: step.outcome,
+      createdAt: now,
+    },
+    {
+      role: 'ai' as const,
+      text: step.reply,
+      audioUrl: aiAudioUrl,
+      turnIndex: step.finished ? chat.turns.length - 1 : step.state.turnIndex,
+      revealHint: step.revealHint,
+      createdAt: now,
+    },
+  ];
+  const revisionFilter = conversation.script
+    ? {
+        'script.turnIndex': scriptState.turnIndex,
+        'script.attempts': scriptState.attempts,
+      }
+    : { 'script.turnIndex': { $exists: false } };
+  const set: Record<string, unknown> = { script: step.state };
   if (step.finished) {
-    updatedConversation.status = 'completed';
-    updatedConversation.endedAt = new Date();
-    updatedConversation.durationSec = durationSince(updatedConversation.startedAt);
+    set.status = 'completed';
+    set.endedAt = now;
+    set.durationSec = durationSince(conversation.startedAt);
   }
+  const updatedConversation = await Conversation.findOneAndUpdate(
+    {
+      _id: conversation._id,
+      userId: user._id,
+      status: 'active',
+      ...revisionFilter,
+      $expr: {
+        $lt: [
+          {
+            $size: {
+              $filter: {
+                input: '$messages',
+                as: 'msg',
+                cond: { $eq: ['$$msg.role', 'user'] },
+              },
+            },
+          },
+          maxTurns,
+        ],
+      },
+    },
+    { $push: { messages: { $each: messages } }, $set: set },
+    { returnDocument: 'after' },
+  );
+  if (!updatedConversation) throw new ApiError(409, 'Challenge turn revision was already consumed');
+  const turnsRemaining = Math.max(0, maxTurns - countUserTurns(updatedConversation.messages));
   let feedback: ConversationFeedback | null = null;
   if (step.finished) {
     try {
@@ -338,7 +334,6 @@ export async function takeConversationTurn(
       );
     }
   }
-  await updatedConversation.save();
   return {
     reply: step.reply,
     audioUrl: aiAudioUrl,
@@ -391,12 +386,14 @@ export async function getConversation(user: ConversationUser, conversationId: st
     user._id,
     conversationId,
   );
-  const lesson = await getChapterScript(
-    conversation.lessonId,
-    chapterSlug,
-    lessonOrder,
-    resolveLang(undefined, user),
-  );
+  const lesson =
+    savedPlayedScript(conversation) ??
+    (await getChapterScript(
+      conversation.lessonId,
+      chapterSlug,
+      lessonOrder,
+      resolveLang(undefined, user),
+    ));
   const feedback =
     conversation.status === 'completed'
       ? buildFeedback(

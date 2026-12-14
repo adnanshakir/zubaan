@@ -8,12 +8,27 @@
   "variable": [
     {
       "key": "chapterSlug",
-      "value": "cafe",
+      "value": "introductions",
       "type": "string"
     },
     {
       "key": "chapterLessonOrder",
-      "value": "2",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "challengeChapterSlug",
+      "value": "introductions",
+      "type": "string"
+    },
+    {
+      "key": "challengeLessonOrder",
+      "value": "4",
+      "type": "string"
+    },
+    {
+      "key": "challengeAttemptId",
+      "value": "",
       "type": "string"
     },
     {
@@ -102,7 +117,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Review attempt response', function () { pm.expect([201, 409]).to.include(pm.response.code); });",
-                  "if (pm.response.code === 201) pm.collectionVariables.set('attemptId', pm.response.json().attemptId);"
+                  "if (pm.response.code === 201) { const data = pm.response.json(); const exercise = data.lesson?.stages?.flatMap(({ exercises }) => exercises).find(({ type }) => type !== 'speak' && type !== 'reply_speak'); pm.test('Review includes a non-speaking exercise', function () { pm.expect(exercise).to.exist; }); pm.collectionVariables.set('attemptId', data.attemptId); pm.collectionVariables.unset('exerciseId'); if (exercise) pm.collectionVariables.set('exerciseId', exercise.id); } else if (pm.response.code === 409) { pm.collectionVariables.unset('attemptId'); pm.collectionVariables.unset('exerciseId'); }"
                 ]
               }
             }
@@ -266,7 +281,7 @@
               }
             ],
             "url": "{{baseUrl}}/dev/status",
-            "description": "Returns enabled for an attached learner when DEV_TOOLS=true. Returns 404 otherwise."
+            "description": "Returns enabled for an attached learner. Returns 404 when DEV_TOOLS is off, and 401 when it is on but no valid learner is attached."
           },
           "response": [
             {
@@ -281,7 +296,7 @@
                   }
                 ],
                 "url": "{{baseUrl}}/dev/status",
-                "description": "Returns enabled for an attached learner when DEV_TOOLS=true. Returns 404 otherwise."
+                "description": "Returns enabled for an attached learner. Returns 404 when DEV_TOOLS is off, and 401 when it is on but no valid learner is attached."
               },
               "status": "OK",
               "code": 200,
@@ -305,7 +320,7 @@
                   }
                 ],
                 "url": "{{baseUrl}}/dev/status",
-                "description": "Returns enabled for an attached learner when DEV_TOOLS=true. Returns 404 otherwise."
+                "description": "Returns enabled for an attached learner. Returns 404 when DEV_TOOLS is off, and 401 when it is on but no valid learner is attached."
               },
               "status": "Not Found",
               "code": 404,
@@ -325,9 +340,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "const data = pm.response.json();",
-                  "pm.test('Dev feature status', function () { pm.expect(pm.response.code).to.be.oneOf([200, 404]); });",
+                  "pm.test('Dev feature status', function () { pm.expect(pm.response.code).to.be.oneOf([200, 401, 404]); });",
                   "if (pm.response.code === 200) pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"enabled\"]); });",
-                  "if (pm.response.code === 404) pm.test('Dev tools are disabled', function () { pm.expect(data).to.have.property('error'); });"
+                  "if (pm.response.code === 404) pm.test('Dev tools are disabled', function () { pm.expect(data).to.have.property('error'); });",
+                  "if (pm.response.code === 401) pm.test('Dev tools require a valid learner', function () { pm.expect(data).to.have.property('error'); });"
                 ]
               }
             }
@@ -345,7 +361,7 @@
               }
             ],
             "url": "{{baseUrl}}/dev/reset-progress",
-            "description": "Deletes chapter progress, learner memory, attempts, and conversations for the attached learner. Use a disposable learner. Keeps the profile and settings. Requires DEV_TOOLS=true."
+            "description": "Deletes chapter progress, learner memory, attempts, and conversations for the attached learner. Use a disposable learner. Keeps the profile and settings. Returns 404 when DEV_TOOLS is off, and 401 when it is on but no valid learner is attached."
           },
           "response": [
             {
@@ -360,7 +376,7 @@
                   }
                 ],
                 "url": "{{baseUrl}}/dev/reset-progress",
-                "description": "Deletes chapter progress, learner memory, attempts, and conversations for the attached learner. Use a disposable learner. Keeps the profile and settings. Requires DEV_TOOLS=true."
+                "description": "Deletes chapter progress, learner memory, attempts, and conversations for the attached learner. Use a disposable learner. Keeps the profile and settings. Returns 404 when DEV_TOOLS is off, and 401 when it is on but no valid learner is attached."
               },
               "status": "OK",
               "code": 200,
@@ -384,7 +400,7 @@
                   }
                 ],
                 "url": "{{baseUrl}}/dev/reset-progress",
-                "description": "Deletes chapter progress, learner memory, attempts, and conversations for the attached learner. Use a disposable learner. Keeps the profile and settings. Requires DEV_TOOLS=true."
+                "description": "Deletes chapter progress, learner memory, attempts, and conversations for the attached learner. Use a disposable learner. Keeps the profile and settings. Returns 404 when DEV_TOOLS is off, and 401 when it is on but no valid learner is attached."
               },
               "status": "Not Found",
               "code": 404,
@@ -404,9 +420,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "const data = pm.response.json();",
-                  "pm.test('Dev feature status', function () { pm.expect(pm.response.code).to.be.oneOf([200, 404]); });",
+                  "pm.test('Dev feature status', function () { pm.expect(pm.response.code).to.be.oneOf([200, 401, 404]); });",
                   "if (pm.response.code === 200) pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"deleted\"]); });",
-                  "if (pm.response.code === 404) pm.test('Dev tools are disabled', function () { pm.expect(data).to.have.property('error'); });"
+                  "if (pm.response.code === 404) pm.test('Dev tools are disabled', function () { pm.expect(data).to.have.property('error'); });",
+                  "if (pm.response.code === 401) pm.test('Dev tools require a valid learner', function () { pm.expect(data).to.have.property('error'); });"
                 ]
               }
             }
@@ -429,7 +446,7 @@
               }
             ],
             "url": "{{baseUrl}}/dev/set-strengths",
-            "description": "Upserts learner memory for every authored item. Send an integer strength from 0 through 5 and optional ageDays (defaults to 0). Requires DEV_TOOLS=true.",
+            "description": "Upserts learner memory for every authored item. Send an integer strength from 0 through 5 and optional ageDays (defaults to 0). Returns 404 when DEV_TOOLS is off, and 401 when it is on but no valid learner is attached.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"strength\": 3,\n  \"ageDays\": 3\n}",
@@ -458,7 +475,7 @@
                   }
                 ],
                 "url": "{{baseUrl}}/dev/set-strengths",
-                "description": "Upserts learner memory for every authored item. Send an integer strength from 0 through 5 and optional ageDays (defaults to 0). Requires DEV_TOOLS=true.",
+                "description": "Upserts learner memory for every authored item. Send an integer strength from 0 through 5 and optional ageDays (defaults to 0). Returns 404 when DEV_TOOLS is off, and 401 when it is on but no valid learner is attached.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"strength\": 3,\n  \"ageDays\": 3\n}",
@@ -496,7 +513,7 @@
                   }
                 ],
                 "url": "{{baseUrl}}/dev/set-strengths",
-                "description": "Upserts learner memory for every authored item. Send an integer strength from 0 through 5 and optional ageDays (defaults to 0). Requires DEV_TOOLS=true.",
+                "description": "Upserts learner memory for every authored item. Send an integer strength from 0 through 5 and optional ageDays (defaults to 0). Returns 404 when DEV_TOOLS is off, and 401 when it is on but no valid learner is attached.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"strength\": 3,\n  \"ageDays\": 3\n}",
@@ -525,9 +542,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "const data = pm.response.json();",
-                  "pm.test('Dev feature status', function () { pm.expect(pm.response.code).to.be.oneOf([200, 404]); });",
+                  "pm.test('Dev feature status', function () { pm.expect(pm.response.code).to.be.oneOf([200, 401, 404]); });",
                   "if (pm.response.code === 200) pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"itemCount\", \"strength\", \"lastSeenAt\"]); });",
-                  "if (pm.response.code === 404) pm.test('Dev tools are disabled', function () { pm.expect(data).to.have.property('error'); });"
+                  "if (pm.response.code === 404) pm.test('Dev tools are disabled', function () { pm.expect(data).to.have.property('error'); });",
+                  "if (pm.response.code === 401) pm.test('Dev tools require a valid learner', function () { pm.expect(data).to.have.property('error'); });"
                 ]
               }
             }
@@ -559,7 +577,8 @@
                 "exec": [
                   "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "pm.test('Chapters are an array', function () { pm.expect(pm.response.json()).to.be.an('array'); });",
-                  "pm.test('Chapters expose passedLessons', function () { for (const chapter of pm.response.json()) pm.expect(chapter.passedLessons).to.be.within(0, 4); });"
+                  "pm.test('Chapters expose passedLessons', function () { for (const chapter of pm.response.json()) pm.expect(chapter.passedLessons).to.be.within(0, chapter.lessons.length); });",
+                  "pm.collectionVariables.set('chapterLessonOrder', '1');"
                 ]
               }
             }
@@ -622,25 +641,17 @@
           ]
         },
         {
-          "name": "POST /chapters/:slug/lessons/:order/conversations - start Challenge",
+          "name": "POST /chapters/:slug/lessons/:order/attempts - start Challenge attempt",
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "x-user-id",
                 "value": "{{userId}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/conversations",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"attemptId\":\"{{attemptId}}\"}"
-            },
-            "description": "For a Challenge order, starts its scripted conversation with an owned chapter Challenge attempt. Returns conversationId and chapter binding. A locked lesson returns 403 LESSON_LOCKED."
+            "url": "{{baseUrl}}/chapters/{{challengeChapterSlug}}/lessons/{{challengeLessonOrder}}/attempts",
+            "description": "Creates the attempt consumed by the Challenge conversation requests. Uses the dedicated challengeChapterSlug/challengeLessonOrder variables; unlock the lesson first (for example by passing its prerequisites or enabling unlockAll)."
           },
           "event": [
             {
@@ -649,7 +660,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
-                  "const data = pm.response.json(); pm.collectionVariables.set('conversationId', data.conversationId); pm.test('Conversation started', function () { pm.expect(data).to.have.property('chapterSlug'); });"
+                  "const data = pm.response.json();",
+                  "pm.test('Challenge attempt returned', function () { pm.expect(data.lesson.meta.role).to.equal('challenge'); });",
+                  "pm.collectionVariables.set('challengeAttemptId', data.attemptId);"
                 ]
               }
             }
@@ -672,9 +685,9 @@
             "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/progress",
             "body": {
               "mode": "raw",
-              "raw": "{\"attemptId\":\"{{attemptId}}\",\"score\":75}"
+              "raw": "{\"attemptId\":\"{{attemptId}}\",\"score\":100}"
             },
-            "description": "Saves completed generated exercise lesson progress using a verified 0-100 score and an owned attempt. A locked lesson returns 403 LESSON_LOCKED."
+            "description": "Saves completed generated exercise lesson progress. First record a result for every exercise, complete the attempt, and submit the server-verified score; use 100 when every example result is correct or said. A locked lesson returns 403 LESSON_LOCKED."
           },
           "event": [
             {
@@ -684,6 +697,40 @@
                 "exec": [
                   "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "pm.test('Progress returned', function () { pm.expect(pm.response.json()).to.have.property('bestScore'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /chapters/:slug/lessons/:order/conversations - start Challenge",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/chapters/{{challengeChapterSlug}}/lessons/{{challengeLessonOrder}}/conversations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"attemptId\":\"{{challengeAttemptId}}\"}"
+            },
+            "description": "For a Challenge order, starts its scripted conversation with the matching owned Challenge attempt. Uses the dedicated challengeChapterSlug/challengeLessonOrder and challengeAttemptId variables; the lesson must be unlocked."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json(); pm.collectionVariables.set('conversationId', data.conversationId); pm.test('Conversation started', function () { pm.expect(data).to.have.property('chapterSlug'); });"
                 ]
               }
             }
@@ -703,7 +750,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/progress",
+            "url": "{{baseUrl}}/chapters/{{challengeChapterSlug}}/lessons/{{challengeLessonOrder}}/progress",
             "body": {
               "mode": "raw",
               "raw": "{\"conversationId\":\"{{conversationId}}\"}"
@@ -745,7 +792,7 @@
                   "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
                   "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response has health', function () { pm.expect(data).to.have.property('health'); });"
+                  "pm.test('Response success', function () { pm.expect(data.success).to.equal(true); });"
                 ]
               }
             }
@@ -836,10 +883,10 @@
             "method": "POST",
             "header": [],
             "url": "{{baseUrl}}/onboarding",
-            "description": "Creates a user and returns a recommended chapter lesson. Auth: not required. Body: nativeLanguage (string, required, hi); goal (string, required, daily_conversation/work/interviews/travel/confidence); level (string, required, beginner/elementary/intermediate/advanced); name (string, optional, trimmed, max 50 characters).",
+            "description": "Creates a user and returns a recommended chapter lesson when chapter content is ready. Auth: not required. Body: nativeLanguage (string, required, one of hi/ta/te/mr/bn/kn/ml/gu/pa/or); goal (string, required, daily_conversation/work/interviews/travel/confidence); level (string, required, beginner/elementary/intermediate/advanced); name (string, optional, trimmed, max 50 characters).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nativeLanguage\": \"hi\",\n  \"goal\": \"work\",\n  \"level\": \"elementary\",\n  \"name\": \"Asha\"\n}",
+              "raw": "{\n  \"nativeLanguage\": \"hi\",\n  \"goal\": \"work\",\n  \"level\": \"beginner\",\n  \"name\": \"Asha\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -855,8 +902,8 @@
                 "exec": [
                   "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"userId\", \"user\", \"recommendedChapterLesson\"]); });",
-                  "pm.test('Onboarding contract', function () { pm.expect(data).to.have.all.keys('userId', 'user', 'recommendedChapterLesson'); });",
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"userId\", \"user\", \"chapterAvailable\", \"recommendedChapterLesson\"]); });",
+                  "pm.test('Onboarding contract', function () { pm.expect(data).to.have.all.keys('userId', 'user', 'chapterAvailable', 'recommendedChapterLesson'); });",
                   "pm.collectionVariables.set('userId', data.userId);"
                 ]
               }
@@ -870,7 +917,7 @@
                 "header": [],
                 "url": "{{baseUrl}}/example"
               },
-              "status": "Not Found",
+              "status": "Created",
               "code": 201,
               "_postman_previewlanguage": "json",
               "header": [
@@ -879,7 +926,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"userId\": \"665f1a2b3c4d5e6f7a8b9c0d\",\n  \"user\": {\n    \"_id\": \"665f1a2b3c4d5e6f7a8b9c0d\",\n    \"name\": \"Asha\",\n    \"nativeLanguage\": \"hi\",\n    \"level\": \"elementary\",\n    \"goal\": \"work\",\n    \"dailyGoalMinutes\": 10,\n    \"placement\": {\n      \"selfReported\": \"elementary\"\n    }\n  },\n  \"recommendedChapterLesson\": null\n}"
+              "body": "{\n  \"userId\": \"665f1a2b3c4d5e6f7a8b9c0d\",\n  \"user\": {\n    \"_id\": \"665f1a2b3c4d5e6f7a8b9c0d\",\n    \"name\": \"Asha\",\n    \"nativeLanguage\": \"hi\",\n    \"level\": \"beginner\",\n    \"goal\": \"work\",\n    \"dailyGoalMinutes\": 10,\n    \"placement\": {\n      \"selfReported\": \"beginner\"\n    }\n  },\n  \"recommendedChapterLesson\": null,\n  \"chapterAvailable\": false\n}"
             },
             {
               "name": "400 validation error",
@@ -1066,7 +1113,7 @@
               }
             ],
             "url": "{{baseUrl}}/home",
-            "description": "Returns the learner's chapter recommendation, chapter path, placement status and review summary. Uses x-user-id."
+            "description": "Returns the learner's chapter recommendation, chapter path, placement status and review summary. chapterAvailable is false and chapterPath is null when chapter content is unavailable. Uses x-user-id."
           },
           "event": [
             {
@@ -1076,8 +1123,8 @@
                 "exec": [
                   "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"greetingName\", \"placementDone\", \"recommendedChapterLesson\", \"chapterPath\", \"review\"]); });",
-                  "pm.test('Home contract', function () { pm.expect(data).to.have.all.keys('greetingName', 'placementDone', 'recommendedChapterLesson', 'chapterPath', 'review'); pm.expect(data.chapterPath.allCompleted).to.be.a('boolean'); });"
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"greetingName\", \"placementDone\", \"chapterAvailable\", \"recommendedChapterLesson\", \"chapterPath\", \"review\"]); });",
+                  "pm.test('Home contract', function () { pm.expect(data).to.have.all.keys('greetingName', 'placementDone', 'chapterAvailable', 'recommendedChapterLesson', 'chapterPath', 'review'); if (data.chapterAvailable) pm.expect(data.chapterPath.allCompleted).to.be.a('boolean'); else pm.expect(data.chapterPath).to.equal(null); });"
                 ]
               }
             }
@@ -1099,7 +1146,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"greetingName\": \"Asha\",\n  \"placementDone\": false,\n  \"recommendedChapterLesson\": null,\n  \"chapterPath\": {\n    \"completedChapters\": 0,\n    \"totalChapters\": 0,\n    \"currentChapterSlug\": null,\n    \"allCompleted\": false\n  },\n  \"review\": {\n    \"available\": false,\n    \"dueCount\": 0\n  }\n}"
+              "body": "{\n  \"greetingName\": \"Asha\",\n  \"placementDone\": false,\n  \"recommendedChapterLesson\": null,\n  \"chapterPath\": {\n    \"completedChapters\": 0,\n    \"totalChapters\": 0,\n    \"currentChapterSlug\": null,\n    \"allCompleted\": false\n  },\n  \"review\": {\n    \"available\": false,\n    \"dueCount\": 0\n  },\n  \"chapterAvailable\": true\n}"
             },
             {
               "name": "400 validation error",
@@ -1117,7 +1164,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"greetingName\": \"Asha\",\n  \"placementDone\": false,\n  \"recommendedChapterLesson\": null,\n  \"chapterPath\": {\n    \"completedChapters\": 0,\n    \"totalChapters\": 0,\n    \"currentChapterSlug\": null,\n    \"allCompleted\": false\n  },\n  \"review\": {\n    \"available\": false,\n    \"dueCount\": 0\n  }\n}"
+              "body": "{\n  \"greetingName\": \"Asha\",\n  \"placementDone\": false,\n  \"recommendedChapterLesson\": null,\n  \"chapterPath\": {\n    \"completedChapters\": 0,\n    \"totalChapters\": 0,\n    \"currentChapterSlug\": null,\n    \"allCompleted\": false\n  },\n  \"review\": {\n    \"available\": false,\n    \"dueCount\": 0\n  },\n  \"chapterAvailable\": true\n}"
             },
             {
               "name": "401 unauthorized",
@@ -1135,7 +1182,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"greetingName\": \"Asha\",\n  \"placementDone\": false,\n  \"recommendedChapterLesson\": null,\n  \"chapterPath\": {\n    \"completedChapters\": 0,\n    \"totalChapters\": 0,\n    \"currentChapterSlug\": null,\n    \"allCompleted\": false\n  },\n  \"review\": {\n    \"available\": false,\n    \"dueCount\": 0\n  }\n}"
+              "body": "{\n  \"greetingName\": \"Asha\",\n  \"placementDone\": false,\n  \"recommendedChapterLesson\": null,\n  \"chapterPath\": {\n    \"completedChapters\": 0,\n    \"totalChapters\": 0,\n    \"currentChapterSlug\": null,\n    \"allCompleted\": false\n  },\n  \"review\": {\n    \"available\": false,\n    \"dueCount\": 0\n  },\n  \"chapterAvailable\": true\n}"
             },
             {
               "name": "404 not found",
@@ -1153,7 +1200,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"greetingName\": \"Asha\",\n  \"placementDone\": false,\n  \"recommendedChapterLesson\": null,\n  \"chapterPath\": {\n    \"completedChapters\": 0,\n    \"totalChapters\": 0,\n    \"currentChapterSlug\": null,\n    \"allCompleted\": false\n  },\n  \"review\": {\n    \"available\": false,\n    \"dueCount\": 0\n  }\n}"
+              "body": "{\n  \"greetingName\": \"Asha\",\n  \"placementDone\": false,\n  \"recommendedChapterLesson\": null,\n  \"chapterPath\": {\n    \"completedChapters\": 0,\n    \"totalChapters\": 0,\n    \"currentChapterSlug\": null,\n    \"allCompleted\": false\n  },\n  \"review\": {\n    \"available\": false,\n    \"dueCount\": 0\n  },\n  \"chapterAvailable\": true\n}"
             }
           ]
         }
@@ -1177,7 +1224,7 @@
               }
             ],
             "url": "{{baseUrl}}/conversations/{{conversationId}}/turns",
-            "description": "Sends a typed answer to an owned scripted Chapter Challenge. Uses x-user-id. Text must have 1?500 characters. The reply may use the configured TTS provider.",
+            "description": "Sends a typed answer to an owned scripted Chapter Challenge. Uses x-user-id. Text is trimmed and must contain 1 to 500 characters. The reply may use the configured TTS provider.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"text\": \"I moved in last week.\"\n}",
@@ -1521,7 +1568,7 @@
                 "exec": [
                   "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"recorded\"]); });"
+                  "pm.test('First result recorded', function () { pm.expect(data.recorded).to.equal(true); });"
                 ]
               }
             }
@@ -2080,7 +2127,7 @@
                   "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
                   "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response has health', function () { pm.expect(data).to.have.property('health'); });"
+                  "pm.test('Response success', function () { pm.expect(data.success).to.equal(true); });"
                 ]
               }
             }
@@ -2093,10 +2140,10 @@
             "method": "POST",
             "header": [],
             "url": "{{baseUrl}}/onboarding",
-            "description": "Creates a user and returns a recommended chapter lesson. Auth: not required. Body: nativeLanguage (string, required, hi); goal (string, required, daily_conversation/work/interviews/travel/confidence); level (string, required, beginner/elementary/intermediate/advanced); name (string, optional, trimmed, max 50 characters).",
+            "description": "Creates a user and returns a recommended chapter lesson when chapter content is ready. Auth: not required. Body: nativeLanguage (string, required, one of hi/ta/te/mr/bn/kn/ml/gu/pa/or); goal (string, required, daily_conversation/work/interviews/travel/confidence); level (string, required, beginner/elementary/intermediate/advanced); name (string, optional, trimmed, max 50 characters).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nativeLanguage\": \"hi\",\n  \"goal\": \"work\",\n  \"level\": \"elementary\",\n  \"name\": \"Asha\"\n}",
+              "raw": "{\n  \"nativeLanguage\": \"hi\",\n  \"goal\": \"work\",\n  \"level\": \"beginner\",\n  \"name\": \"Asha\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2112,8 +2159,8 @@
                 "exec": [
                   "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"userId\", \"user\", \"recommendedChapterLesson\"]); });",
-                  "pm.test('Onboarding contract', function () { pm.expect(data).to.have.all.keys('userId', 'user', 'recommendedChapterLesson'); });",
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"userId\", \"user\", \"chapterAvailable\", \"recommendedChapterLesson\"]); });",
+                  "pm.test('Onboarding contract', function () { pm.expect(data).to.have.all.keys('userId', 'user', 'chapterAvailable', 'recommendedChapterLesson'); });",
                   "pm.collectionVariables.set('userId', data.userId);"
                 ]
               }
@@ -2200,7 +2247,7 @@
               }
             ],
             "url": "{{baseUrl}}/home",
-            "description": "Returns the learner's chapter recommendation, chapter path, placement status and review summary. Uses x-user-id."
+            "description": "Returns the learner's chapter recommendation, chapter path, placement status and review summary. chapterAvailable is false and chapterPath is null when chapter content is unavailable. Uses x-user-id."
           },
           "event": [
             {
@@ -2210,8 +2257,8 @@
                 "exec": [
                   "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"greetingName\", \"placementDone\", \"recommendedChapterLesson\", \"chapterPath\", \"review\"]); });",
-                  "pm.test('Home contract', function () { pm.expect(data).to.have.all.keys('greetingName', 'placementDone', 'recommendedChapterLesson', 'chapterPath', 'review'); pm.expect(data.chapterPath.allCompleted).to.be.a('boolean'); });"
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"greetingName\", \"placementDone\", \"chapterAvailable\", \"recommendedChapterLesson\", \"chapterPath\", \"review\"]); });",
+                  "pm.test('Home contract', function () { pm.expect(data).to.have.all.keys('greetingName', 'placementDone', 'chapterAvailable', 'recommendedChapterLesson', 'chapterPath', 'review'); if (data.chapterAvailable) pm.expect(data.chapterPath.allCompleted).to.be.a('boolean'); else pm.expect(data.chapterPath).to.equal(null); });"
                 ]
               }
             }
@@ -2283,8 +2330,10 @@
                   "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "pm.test('Chapters are an array', function () { pm.expect(pm.response.json()).to.be.an('array'); });",
                   "pm.collectionVariables.set('chapterSlug', 'introductions');",
-                  "pm.collectionVariables.set('chapterLessonOrder', '4');",
-                  "pm.test('Chapters expose passedLessons', function () { for (const chapter of pm.response.json()) pm.expect(chapter.passedLessons).to.be.within(0, 4); });"
+                  "pm.collectionVariables.set('chapterLessonOrder', '1');",
+                  "pm.collectionVariables.set('challengeChapterSlug', 'introductions');",
+                  "pm.collectionVariables.set('challengeLessonOrder', '4');",
+                  "pm.test('Chapters expose passedLessons', function () { for (const chapter of pm.response.json()) pm.expect(chapter.passedLessons).to.be.within(0, chapter.lessons.length); });"
                 ]
               }
             }
@@ -2300,8 +2349,8 @@
                 "value": "{{userId}}"
               }
             ],
-            "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/attempts",
-            "description": "Creates a chapter attempt and returns its id and served lesson. For the Challenge, use the returned attemptId with the chapter conversation route. A locked lesson returns 403 LESSON_LOCKED."
+            "url": "{{baseUrl}}/chapters/{{challengeChapterSlug}}/lessons/{{challengeLessonOrder}}/attempts",
+            "description": "Creates the attempt consumed by the following Challenge requests. This dedicated Challenge lesson is unlocked by the preceding PATCH request."
           },
           "event": [
             {
@@ -2312,9 +2361,7 @@
                   "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
                   "const data = pm.response.json();",
                   "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"attemptId\", \"lesson\"]); });",
-                  "pm.collectionVariables.set('attemptId', data.attemptId);",
-                  "const exercise = data.lesson.stages?.flatMap(({ exercises }) => exercises).find(({ type }) => type !== 'speak' && type !== 'reply_speak');",
-                  "if (exercise) pm.collectionVariables.set('exerciseId', exercise.id);"
+                  "pm.collectionVariables.set('challengeAttemptId', data.attemptId);"
                 ]
               }
             }
@@ -2334,10 +2381,10 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/conversations",
+            "url": "{{baseUrl}}/chapters/{{challengeChapterSlug}}/lessons/{{challengeLessonOrder}}/conversations",
             "body": {
               "mode": "raw",
-              "raw": "{\"attemptId\":\"{{attemptId}}\"}"
+              "raw": "{\"attemptId\":\"{{challengeAttemptId}}\"}"
             },
             "description": "For a Challenge order, starts its scripted conversation with an owned chapter Challenge attempt. Returns conversationId and chapter binding. A locked lesson returns 403 LESSON_LOCKED."
           },
@@ -2398,7 +2445,7 @@
               }
             ],
             "url": "{{baseUrl}}/conversations/{{conversationId}}/turns",
-            "description": "Sends a typed answer to an owned scripted Chapter Challenge. Uses x-user-id. Text must have 1?500 characters. The reply may use the configured TTS provider.",
+            "description": "Sends a typed answer to an owned scripted Chapter Challenge. Uses x-user-id. Text is trimmed and must contain 1 to 500 characters. The reply may use the configured TTS provider.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"text\": \"{{challengeAnswer}}\"\n}",
@@ -2470,7 +2517,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/progress",
+            "url": "{{baseUrl}}/chapters/{{challengeChapterSlug}}/lessons/{{challengeLessonOrder}}/progress",
             "body": {
               "mode": "raw",
               "raw": "{\"conversationId\":\"{{conversationId}}\"}"
@@ -2500,7 +2547,7 @@
                 "value": "{{userId}}"
               }
             ],
-            "url": "{{baseUrl}}/attempts/{{attemptId}}",
+            "url": "{{baseUrl}}/attempts/{{challengeAttemptId}}",
             "description": "Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Path attemptId is required. No body."
           },
           "event": [

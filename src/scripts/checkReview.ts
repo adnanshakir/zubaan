@@ -146,6 +146,8 @@ async function run() {
     assert((started.body.lesson as { stages: unknown[] }).stages.length > 0);
     assert((started.body.lesson as { meta: { warnings: string[] } }).meta.warnings.length > 0);
     const first = snapshot[0];
+    const focusItemSlug = first?.itemSlugs[0];
+    assert(focusItemSlug);
     const result = await request(`/attempts/${attemptId}/results`, 'POST', {
       exerciseId: first.exerciseId,
       result: 'correct',
@@ -178,6 +180,48 @@ async function run() {
       (detail.body.reviewItems as Array<{ strengthBefore: number; strengthAfter: number }>)[0]
         .strengthAfter,
       2,
+    );
+    const boundaryAttempt = await LessonAttempt.create({
+      userId,
+      source: 'review',
+      reviewItems: [{ itemSlug: focusItemSlug, strengthBefore: 5 }],
+      chapterSnapshot: [
+        {
+          exerciseId: 'review-sequence-correct',
+          stageId: 'sentences',
+          slug: 'review-sequence-correct',
+          type: 'gap',
+          difficulty: 1,
+          itemSlugs: [focusItemSlug],
+        },
+        {
+          exerciseId: 'review-sequence-wrong',
+          stageId: 'sentences',
+          slug: 'review-sequence-wrong',
+          type: 'gap',
+          difficulty: 1,
+          itemSlugs: [focusItemSlug],
+        },
+      ],
+      results: [
+        {
+          exerciseId: 'review-sequence-correct',
+          stageId: 'sentences',
+          type: 'gap',
+          result: 'correct',
+        },
+        {
+          exerciseId: 'review-sequence-wrong',
+          stageId: 'sentences',
+          type: 'gap',
+          result: 'wrong',
+        },
+      ],
+    });
+    const sequential = await request(`/attempts/${boundaryAttempt._id}`);
+    assert.equal(
+      (sequential.body.reviewItems as Array<{ strengthAfter: number }>)[0].strengthAfter,
+      4,
     );
     const completed = await request(`/attempts/${attemptId}/complete`, 'POST', { bestStreak: 1 });
     assert.equal(completed.status, 200);

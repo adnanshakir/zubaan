@@ -75,9 +75,19 @@ export async function buildConversationFeedback(
     lessonId: Types.ObjectId | string;
     messages: readonly FeedbackMessage[];
     durationSec?: number | null;
+    playedScript?: unknown;
   },
   chapterSlug: string,
 ): Promise<ConversationFeedback> {
+  const playedScript = conversation.playedScript as
+    { sentences?: readonly { text: string }[] } | undefined;
+  if (playedScript?.sentences && Array.isArray(playedScript.sentences)) {
+    return buildFeedback(
+      conversation.messages,
+      playedScript.sentences.map((sentence) => sentence.text),
+      conversation.durationSec ?? null,
+    );
+  }
   const row = await Chapter.findById(conversation.lessonId).lean();
   if (!row || row.slug !== chapterSlug) throw new ApiError(404, 'Chapter Challenge not found');
   const targetPhrases = chapterSchema.parse(row).dialogue?.turns.map((turn) => turn.target) ?? [];

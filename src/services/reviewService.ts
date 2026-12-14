@@ -16,7 +16,7 @@ async function loadDue(userId: Types.ObjectId) {
   const rows = await LearnerItem.find({ userId })
     .select('itemSlug strength lastSeenAt -_id')
     .lean();
-  return dueItems(rows, new Date());
+  return dueItems(rows, new Date(Date.now()));
 }
 
 export async function getReviewSummary(userId: Types.ObjectId) {

@@ -54,17 +54,18 @@ function response(attempt: LessonAttemptDocument) {
           source: 'review',
           chapterLesson: attempt.chapterLesson,
           reviewItems: (attempt.reviewItems ?? []).map((item) => {
-            const change = attempt.results.reduce((sum, result) => {
+            const strengthAfter = attempt.results.reduce((strength, result) => {
               const exercise = attempt.chapterSnapshot?.find(
                 (row) => row.exerciseId === result.exerciseId,
               );
-              if (!exercise?.itemSlugs.includes(item.itemSlug!)) return sum;
-              return sum + (result.result === 'correct' || result.result === 'said' ? 1 : -1);
-            }, 0);
+              if (!exercise?.itemSlugs.includes(item.itemSlug!)) return strength;
+              const delta = result.result === 'correct' || result.result === 'said' ? 1 : -1;
+              return Math.max(0, Math.min(5, strength + delta));
+            }, item.strengthBefore ?? 0);
             return {
               itemSlug: item.itemSlug,
               strengthBefore: item.strengthBefore,
-              strengthAfter: Math.max(0, Math.min(5, (item.strengthBefore ?? 0) + change)),
+              strengthAfter,
             };
           }),
         }
@@ -83,19 +84,26 @@ export async function createChapterAttempt(
   order: number,
   lang?: string,
 ) {
-  const lesson = await getChapterLesson(slug, order, user, lang);
+  const lesson = await getChapterLesson(slug, order, user, lang, {
+    includeChallengeSnapshot: true,
+  });
   if ('lessonId' in lesson) {
+    const publicLesson = { lessonId: lesson.lessonId, meta: lesson.meta };
+    const challengeSnapshot = 'challengeSnapshot' in lesson ? lesson.challengeSnapshot : undefined;
+    if (!challengeSnapshot)
+      throw new ApiError(500, 'Challenge script snapshot is missing', 'INVALID_CHAPTER_CONTENT');
     const attempt = await LessonAttempt.create({
       userId: user._id,
       source: 'chapter',
       role: 'challenge',
       chapterSlug: slug,
       lessonOrder: order,
-      lessonId: lesson.lessonId,
-      chapterLesson: lesson,
+      lessonId: publicLesson.lessonId,
+      chapterLesson: publicLesson,
       chapterSnapshot: [],
+      challengeSnapshot,
     });
-    return { attemptId: attempt._id.toString(), lesson };
+    return { attemptId: attempt._id.toString(), lesson: publicLesson };
   }
   const exerciseLesson = lesson as ChapterExerciseLesson;
   const picks = new Map(exerciseLesson.meta.picks.map((pick) => [pick.exerciseSlug, pick]));

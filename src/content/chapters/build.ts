@@ -108,6 +108,14 @@ export function buildChallenge(
   const tr = chapterTranslationDataSchema.parse(translationData);
   const dialogue = chapter.dialogue;
   if (!dialogue) throw new Error(`Missing chapter dialogue: ${chapter.slug}`);
+  const sentences = new Map<string, string>();
+  for (const turn of dialogue.turns) {
+    const id = turn.phraseId ?? turn.id;
+    const existing = sentences.get(id);
+    if (existing !== undefined && existing !== turn.target)
+      throw new Error(`Conflicting dialogue sentence ID: ${id}`);
+    sentences.set(id, turn.target);
+  }
   return {
     chat: {
       aiRole: dialogue.aiRole,
@@ -128,6 +136,6 @@ export function buildChallenge(
       }),
       closingLine: dialogue.closingLine,
     },
-    sentences: dialogue.turns.map((turn) => ({ id: turn.phraseId ?? turn.id, text: turn.target })),
+    sentences: [...sentences].map(([id, text]) => ({ id, text })),
   };
 }

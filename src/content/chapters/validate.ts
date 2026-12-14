@@ -23,6 +23,10 @@ export function validateChapterContent(
   };
   const allItems = sources.flatMap((source) => source.items);
   const allExercises = sources.flatMap((source) => source.exercises);
+  const itemOwners = new Map<string, ChapterSource>();
+  for (const source of sources) {
+    for (const item of source.items) itemOwners.set(item.slug, source);
+  }
   unique(
     sources.map((source) => source.chapter.slug),
     'chapter',
@@ -88,9 +92,12 @@ export function validateChapterContent(
         if (!chapter.lessons.some((recipe) => String(recipe.order) === key))
           errors.push(`${chapter.slug}/${lang}: unknown recipe translation ${key}`);
       }
-      for (const item of source.items) {
-        if (!tr.items[item.slug]?.trim())
-          errors.push(`${item.slug}/${lang}: missing item translation`);
+      const referencedItems = new Set(source.exercises.flatMap((exercise) => exercise.itemSlugs));
+      for (const slug of referencedItems) {
+        const owner = itemOwners.get(slug);
+        const itemTranslation = owner?.translations[lang as keyof ChapterSource['translations']];
+        if (!itemTranslation?.items[slug]?.trim())
+          errors.push(`${slug}/${lang}: missing item translation`);
       }
       for (const key of Object.keys(tr.items)) {
         if (!source.items.some((item) => item.slug === key))
@@ -110,10 +117,15 @@ export function validateChapterContent(
           buildExercise(exercise, translation);
           if (exercise.type === 'match_pairs') {
             for (const pair of exercise.content.pairs) {
-              const item = source.items.find(
+              const item = allItems.find(
                 (item) => item.text === pair.en && exercise.itemSlugs.includes(item.slug),
               );
-              if (item && translation.pairs?.[pair.en] !== tr.items[item.slug])
+              const itemTranslation = item
+                ? itemOwners.get(item.slug)?.translations[
+                    lang as keyof ChapterSource['translations']
+                  ]?.items[item.slug]
+                : undefined;
+              if (item && translation.pairs?.[pair.en] !== itemTranslation)
                 errors.push(
                   `${exercise.slug}/${lang}: pair translation differs from item ${item.slug}`,
                 );

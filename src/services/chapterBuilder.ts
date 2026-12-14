@@ -92,7 +92,17 @@ type TranslationRow = {
 export async function getChapterContent(row: ChapterRow, lang: string): Promise<ChapterContent> {
   const hit = cached(bundles, row, lang);
   if (hit) return hit;
-  const exerciseRows = await Exercise.find({ chapterSlug: row.slug }).lean();
+  const parsedChapter = chapterSchema.parse(row);
+  const exerciseRows = await Exercise.find({
+    chapterSlug: row.slug,
+    ...(parsedChapter.exerciseSlugs ? { slug: { $in: parsedChapter.exerciseSlugs } } : {}),
+  }).lean();
+  if (parsedChapter.exerciseSlugs && exerciseRows.length !== parsedChapter.exerciseSlugs.length)
+    throw new ApiError(
+      500,
+      'Published chapter references missing exercises',
+      'INVALID_CHAPTER_CONTENT',
+    );
   const definitions = exerciseRows.map((exercise) => exerciseSchema.parse(exercise));
   // Chapter membership is the union of all its exercise references, not only this recipe's.
   const itemSlugs = [...new Set(definitions.flatMap((exercise) => exercise.itemSlugs))];
@@ -145,11 +155,16 @@ const reviewBundles = new Map<
   string,
   { value: { pool: PoolExercise[]; items: PoolItem[] }; expiresAt: number }
 >();
+const REVIEW_CACHE_LIMIT = 100;
 
 export async function getReviewContent(
   exerciseRows: Array<{ _id: Types.ObjectId; slug: string; updatedAt?: Date }>,
   lang: string,
 ): Promise<{ pool: PoolExercise[]; items: PoolItem[] }> {
+  const now = Date.now();
+  for (const [key, entry] of reviewBundles) {
+    if (entry.expiresAt <= now) reviewBundles.delete(key);
+  }
   const cacheKey = `${lang}:${exerciseRows
     .map((row) => `${row._id}:${row.updatedAt?.getTime() ?? 0}`)
     .sort()
@@ -187,6 +202,11 @@ export async function getReviewContent(
     return { ...item, sentence: buildItemSentence(item, text) };
   });
   const value = { pool, items };
-  reviewBundles.set(cacheKey, { value, expiresAt: Date.now() + TTL_MS });
+  reviewBundles.set(cacheKey, { value, expiresAt: now + TTL_MS });
+  while (reviewBundles.size > REVIEW_CACHE_LIMIT) {
+    const oldest = reviewBundles.keys().next().value;
+    if (oldest === undefined) break;
+    reviewBundles.delete(oldest);
+  }
   return value;
 }

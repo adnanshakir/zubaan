@@ -106,6 +106,7 @@ const conversationSchema = new Schema(
         required: true,
       },
     },
+    playedScript: { type: Schema.Types.Mixed, default: undefined },
     startedAt: {
       type: Date,
       required: true,

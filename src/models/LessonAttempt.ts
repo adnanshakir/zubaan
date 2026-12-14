@@ -29,6 +29,7 @@ const lessonAttemptSchema = new Schema(
     chapterSlug: { type: String },
     lessonOrder: { type: Number },
     chapterLesson: { type: Schema.Types.Mixed },
+    challengeSnapshot: { type: Schema.Types.Mixed, default: undefined },
     chapterSnapshot: {
       type: [
         new Schema(

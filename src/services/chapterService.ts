@@ -10,6 +10,9 @@ import { resolveLang } from './contentLanguage.js';
 import { getChapterContent, getChapterTitles } from './chapterBuilder.js';
 import { ChapterProgress } from '../models/ChapterProgress.js';
 import { resolvedUserLevel } from '../utils/user-level.js';
+import { ChapterTranslation } from '../models/ChapterTranslation.js';
+import type { Language } from '../types/content.js';
+import { buildChallenge } from '../content/chapters/build.js';
 
 export type ChapterUser = UserDocument & { _id: Types.ObjectId };
 
@@ -79,6 +82,7 @@ export async function getChapterLesson(
   order: number,
   user: ChapterUser,
   requestedLang?: string,
+  options: { includeChallengeSnapshot?: boolean } = {},
 ) {
   await assertChapterLessonUnlocked(user, slug, order);
   const lang = resolveLang(requestedLang, user);
@@ -101,9 +105,26 @@ export async function getChapterLesson(
       dialogue.turns.length === recipe.length
         ? []
         : [`Dialogue has ${dialogue.turns.length} turns; recipe requests ${recipe.length}.`];
-    return {
+    const lesson = {
       lessonId: row._id.toString(),
       meta: chapterLessonMeta(chapter, localizedRecipe, dialogue.turns.length, warnings),
+    };
+    if (!options.includeChallengeSnapshot) return lesson;
+    const translation = await ChapterTranslation.findOne({
+      chapterId: row._id,
+      lang: lang as Language,
+    }).lean();
+    if (!translation)
+      throw new ApiError(404, 'Chapter content translation not found', 'TRANSLATION_NOT_FOUND');
+    const script = buildChallenge(parsed, translation.data);
+    return {
+      ...lesson,
+      challengeSnapshot: {
+        title: localizedRecipe.title,
+        ...script,
+        turnCount: script.chat.turns.length,
+        scoringRule: 'first_attempt' as const,
+      },
     };
   }
   const content = await getChapterContent(row, lang);

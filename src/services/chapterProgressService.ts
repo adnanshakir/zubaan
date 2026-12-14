@@ -8,6 +8,24 @@ import { applyResult } from '../utils/chapter-result.js';
 import { ApiError } from '../utils/ApiError.js';
 import { assertChapterLessonUnlocked, type ChapterUser } from './chapterService.js';
 
+function isDuplicateKeyError(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 11000;
+}
+
+async function withProgressTransaction(
+  session: Awaited<ReturnType<typeof startSession>>,
+  work: () => Promise<void>,
+) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      await session.withTransaction(work);
+      return;
+    } catch (error) {
+      if (!isDuplicateKeyError(error) || attempt === 2) throw error;
+    }
+  }
+}
+
 export async function saveChapterProgress(
   user: ChapterUser,
   slug: string,
@@ -43,41 +61,63 @@ export async function saveChapterProgress(
     throw new ApiError(400, 'All exercises need a result');
   }
   if (!attempt.chapterSnapshot?.length) throw new ApiError(400, 'Attempt has no exercises');
-  let document = await ChapterProgress.findOne({ userId, chapterSlug: slug, lessonOrder: order });
-  if (document?.attemptIds.some((id) => id.toString() === attemptId)) {
-    const rows = await ChapterProgress.find({ userId, chapterSlug: slug })
-      .select('lessonOrder passed testedOut')
-      .lean();
-    return chapterProgressResponse(
-      document,
-      chapter.lessons.length,
-      false,
-      chapterCompleted(chapter.lessons, rows),
-    );
+  const lessonOrders = chapter.lessons.map((lesson) => lesson.order);
+  const session = await startSession();
+  let response: ReturnType<typeof chapterProgressResponse> | undefined;
+  try {
+    await withProgressTransaction(session, async () => {
+      let document = await ChapterProgress.findOne({
+        userId,
+        chapterSlug: slug,
+        lessonOrder: order,
+      }).session(session);
+      if (document?.attemptIds.some((id) => id.equals(attempt._id))) {
+        const rows = await ChapterProgress.find({ userId, chapterSlug: slug })
+          .select('lessonOrder passed testedOut')
+          .session(session)
+          .lean();
+        response = chapterProgressResponse(
+          document,
+          lessonOrders,
+          false,
+          chapterCompleted(chapter.lessons, rows),
+        );
+        return;
+      }
+      if (score !== chapterScore(attempt.chapterSnapshot ?? [], attempt.results))
+        throw new ApiError(400, 'Score does not match the attempt results');
+      const result = applyResult(
+        document
+          ? { bestScore: document.bestScore, attempts: document.attempts, passed: document.passed }
+          : undefined,
+        score,
+        env.LESSON_PASS_SCORE,
+      );
+      if (!document)
+        document = new ChapterProgress({ userId, chapterSlug: slug, lessonOrder: order });
+      document.bestScore = result.next.bestScore;
+      document.lastScore = score;
+      document.attempts = result.next.attempts;
+      document.passed = result.next.passed;
+      if (result.newlyPassed) document.passedAt = new Date();
+      document.attemptIds.push(attempt._id);
+      await document.save({ session });
+      const rows = await ChapterProgress.find({ userId, chapterSlug: slug })
+        .select('lessonOrder passed testedOut')
+        .session(session)
+        .lean();
+      response = chapterProgressResponse(
+        document,
+        lessonOrders,
+        result.newlyPassed,
+        chapterCompleted(chapter.lessons, rows),
+      );
+    });
+  } finally {
+    await session.endSession();
   }
-  if (score !== chapterScore(attempt.chapterSnapshot, attempt.results)) {
-    throw new ApiError(400, 'Score does not match the attempt results');
-  }
-  const result = applyResult(
-    document
-      ? { bestScore: document.bestScore, attempts: document.attempts, passed: document.passed }
-      : undefined,
-    score,
-    env.LESSON_PASS_SCORE,
-  );
-  if (!document) document = new ChapterProgress({ userId, chapterSlug: slug, lessonOrder: order });
-  document.bestScore = result.next.bestScore;
-  document.lastScore = score;
-  document.attempts = result.next.attempts;
-  document.passed = result.next.passed;
-  if (result.newlyPassed) document.passedAt = new Date();
-  document.attemptIds.push(attempt._id);
-  await document.save();
-  const rows = await ChapterProgress.find({ userId, chapterSlug: slug })
-    .select('lessonOrder passed testedOut')
-    .lean();
-  const completed = chapterCompleted(chapter.lessons, rows);
-  return chapterProgressResponse(document, chapter.lessons.length, result.newlyPassed, completed);
+  if (!response) throw new ApiError(500, 'Chapter progress was not saved');
+  return response;
 }
 
 function chapterScore(
@@ -134,10 +174,13 @@ function chapterCompleted(
 
 function chapterProgressResponse(
   document: InstanceType<typeof ChapterProgress>,
-  total: number,
+  lessonOrders: readonly number[],
   newlyPassed: boolean,
   completed: boolean,
 ) {
+  const nextLessonOrder = lessonOrders
+    .filter((order) => order > document.lessonOrder)
+    .sort((a, b) => a - b)[0];
   return {
     chapterSlug: document.chapterSlug,
     lessonOrder: document.lessonOrder,
@@ -146,8 +189,7 @@ function chapterProgressResponse(
     passed: document.passed,
     newlyPassed,
     passScore: env.LESSON_PASS_SCORE,
-    nextLessonOrder:
-      document.passed && document.lessonOrder < total ? document.lessonOrder + 1 : null,
+    nextLessonOrder: document.passed ? (nextLessonOrder ?? null) : null,
     completed,
     testedOut: document.testedOut,
   };
@@ -162,9 +204,9 @@ export async function saveChallengeProgress(
   if (!isValidObjectId(conversationId)) throw new ApiError(400, 'Invalid conversationId');
   await assertChapterLessonUnlocked(user, slug, order);
   const userId = user._id;
-  const chapter = await Chapter.findOne({ slug }).select('testOutScore lessons dialogue').lean();
+  const chapter = await Chapter.findOne({ slug }).select('testOutScore lessons').lean();
   const recipe = chapter?.lessons.find((lesson) => lesson.order === order);
-  if (!chapter || !recipe || recipe.role !== 'challenge' || !chapter.dialogue)
+  if (!chapter || !recipe || recipe.role !== 'challenge')
     throw new ApiError(404, 'Chapter Challenge not found');
   const conversation = await Conversation.findOne({
     _id: conversationId,
@@ -191,6 +233,8 @@ export async function saveChallengeProgress(
         meta?: { chapterSlug?: string; order?: number; role?: string; picked?: number };
       }
     | undefined;
+  const challengeSnapshot = attempt.challengeSnapshot as
+    { turnCount?: number; scoringRule?: string } | undefined;
   if (
     served?.lessonId !== conversation.lessonId.toString() ||
     served.meta?.chapterSlug !== slug ||
@@ -198,28 +242,36 @@ export async function saveChallengeProgress(
     served.meta.role !== 'challenge' ||
     !Number.isSafeInteger(served.meta.picked) ||
     (served.meta.picked ?? 0) < 1 ||
+    !challengeSnapshot ||
+    typeof challengeSnapshot.turnCount !== 'number' ||
+    challengeSnapshot.turnCount !== served.meta.picked ||
+    challengeSnapshot.scoringRule !== 'first_attempt' ||
     conversation.lessonId.toString() !== chapter._id.toString()
   ) {
     throw new ApiError(400, 'Challenge attempt does not match the chapter lesson');
   }
-  const score = challengeScore(conversation.messages, served.meta.picked!);
+  const score = challengeScore(
+    conversation.messages,
+    challengeSnapshot.turnCount,
+    challengeSnapshot.scoringRule,
+  );
   const session = await startSession();
   let response: ReturnType<typeof chapterProgressResponse> | undefined;
   try {
-    await session.withTransaction(async () => {
+    await withProgressTransaction(session, async () => {
       let document = await ChapterProgress.findOne({
         userId,
         chapterSlug: slug,
         lessonOrder: order,
       }).session(session);
-      if (document?.attemptIds.some((id) => id.toString() === attempt._id.toString())) {
+      if (document?.attemptIds.some((id) => id.equals(attempt._id))) {
         const rows = await ChapterProgress.find({ userId, chapterSlug: slug })
           .select('lessonOrder passed testedOut')
           .session(session)
           .lean();
         response = chapterProgressResponse(
           document,
-          chapter.lessons.length,
+          chapter.lessons.map((lesson) => lesson.order),
           false,
           chapterCompleted(chapter.lessons, rows),
         );
@@ -248,7 +300,7 @@ export async function saveChallengeProgress(
         .lean();
       response = chapterProgressResponse(
         document,
-        chapter.lessons.length,
+        chapter.lessons.map((lesson) => lesson.order),
         document.passed && !previousPassed,
         chapterCompleted(chapter.lessons, rows),
       );
@@ -262,7 +314,10 @@ export async function saveChallengeProgress(
 function challengeScore(
   messages: readonly { role: string; turnIndex: number; outcome?: string | null }[],
   turnCount: number,
+  scoringRule: string,
 ) {
+  if (scoringRule !== 'first_attempt')
+    throw new ApiError(400, 'Unsupported challenge scoring rule');
   let earned = 0;
   for (let index = 0; index < turnCount; index += 1) {
     const outcome = messages.find(

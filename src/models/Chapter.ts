@@ -18,6 +18,7 @@ const schema = new Schema(
       },
     },
     testOutScore: { type: Number, required: true, min: 1, max: 100, validate: Number.isInteger },
+    exerciseSlugs: { type: [String], default: undefined },
     dialogue: { type: Schema.Types.Mixed },
     lessons: {
       type: [

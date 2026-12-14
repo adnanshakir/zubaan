@@ -52,6 +52,10 @@ invalidContent((copy) => {
   copy[0].exercises[0].itemSlugs = ['missing-item'];
 }, 'unknown item');
 invalidContent((copy) => {
+  const turn = copy[0].chapter.dialogue!.turns[0];
+  copy[0].chapter.dialogue!.turns[1].phraseId = turn.id;
+}, 'different targets');
+invalidContent((copy) => {
   copy[0].exercises[0].chapterSlug = 'missing-chapter';
 }, 'unknown or mismatched chapter');
 invalidContent((copy) => {
@@ -87,6 +91,20 @@ invalidContent((copy) => {
 invalidContent((copy) => {
   copy[0].chapter.lessons[1].order = 1;
 }, 'Duplicate recipe order');
+{
+  const shared = structuredClone(chapterSources);
+  const cafe = shared.find(({ chapter }) => chapter.slug === 'cafe')!;
+  const introductions = shared.find(({ chapter }) => chapter.slug === 'introductions')!;
+  const foreignItem = introductions.items[0];
+  cafe.exercises.find((exercise) => exercise.type === 'mcq')!.itemSlugs = [foreignItem.slug];
+  assert.deepEqual(validateChapterContent(shared).errors, []);
+  delete introductions.translations.hi!.items[foreignItem.slug];
+  assert(
+    validateChapterContent(shared).errors.some((error) =>
+      error.includes(`${foreignItem.slug}/hi: missing item translation`),
+    ),
+  );
+}
 
 for (const def of source.exercises) {
   await new Exercise(def).validate();
@@ -245,6 +263,16 @@ for (const { chapter, translations } of chapterSources) {
     });
     assert.deepEqual(sentences[index], { id: built.sentenceId, text: turn.target });
   }
+}
+{
+  const chapter = structuredClone(source.chapter);
+  const turns = chapter.dialogue!.turns;
+  const sharedId = turns[0].phraseId ?? turns[0].id;
+  turns[1].phraseId = sharedId;
+  turns[1].target = turns[0].target;
+  const built = buildChallenge(chapter, translation.chapter);
+  assert.equal(built.sentences.length, turns.length - 1);
+  assert.equal(built.chat.turns[0].sentenceId, built.chat.turns[1].sentenceId);
 }
 console.log(
   'Chapter checks passed: models, indexes, defaults, strength boundaries, invalid content, exercise shapes and scripted dialogues.',

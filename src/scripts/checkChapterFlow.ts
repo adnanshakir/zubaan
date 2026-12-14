@@ -1,23 +1,44 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import mongoose from 'mongoose';
-import app from '../app.js';
-import { env } from '../config/env.js';
-import { User } from '../models/User.js';
-import { LessonAttempt } from '../models/LessonAttempt.js';
-import { LearnerItem } from '../models/LearnerItem.js';
-import { ChapterProgress } from '../models/ChapterProgress.js';
-import { Conversation } from '../models/Conversation.js';
-import { Chapter } from '../models/Chapter.js';
-import { ChapterTranslation } from '../models/ChapterTranslation.js';
-import { Item } from '../models/Item.js';
-import { ItemTranslation } from '../models/ItemTranslation.js';
-import { Exercise } from '../models/Exercise.js';
-import { ExerciseTranslation } from '../models/ExerciseTranslation.js';
-import { buildChallenge } from '../content/chapters/build.js';
-import { chapterSources } from '../content/chapters/index.js';
-import { stepScript } from '../utils/scripted-lesson.js';
-import { buildFeedback } from '../services/feedbackService.js';
+process.env.LESSON_PASS_SCORE = '50';
+const [
+  { default: app },
+  { env },
+  { User },
+  { LessonAttempt },
+  { LearnerItem },
+  { ChapterProgress },
+  { Conversation },
+  { Chapter },
+  { ChapterTranslation },
+  { Item },
+  { ItemTranslation },
+  { Exercise },
+  { ExerciseTranslation },
+  { buildChallenge },
+  { chapterSources },
+  { stepScript },
+  { buildFeedback, buildConversationFeedback },
+] = await Promise.all([
+  import('../app.js'),
+  import('../config/env.js'),
+  import('../models/User.js'),
+  import('../models/LessonAttempt.js'),
+  import('../models/LearnerItem.js'),
+  import('../models/ChapterProgress.js'),
+  import('../models/Conversation.js'),
+  import('../models/Chapter.js'),
+  import('../models/ChapterTranslation.js'),
+  import('../models/Item.js'),
+  import('../models/ItemTranslation.js'),
+  import('../models/Exercise.js'),
+  import('../models/ExerciseTranslation.js'),
+  import('../content/chapters/build.js'),
+  import('../content/chapters/index.js'),
+  import('../utils/scripted-lesson.js'),
+  import('../services/feedbackService.js'),
+]);
 
 function checkScriptedMatching() {
   const mistakes = [
@@ -65,6 +86,33 @@ function checkScriptedMatching() {
         "You're welcome, Ravi. Take care!",
       );
     }
+    if (source.chapter.slug === 'cafe') {
+      const state = { turnIndex: 4, attempts: 0 };
+      const contextualAnswer = stepScript(
+        chat,
+        sentences,
+        state,
+        'How much is it? How many minutes will that take?',
+      );
+      assert.equal(contextualAnswer.outcome, 'exact');
+      const priceError = stepScript(chat, sentences, state, 'How many?');
+      assert.equal(priceError.outcome, 'close');
+      assert.equal(
+        priceError.check.explanation,
+        'Use "how much" for a price. "How many" is for things you can count.',
+      );
+    }
+    if (source.chapter.slug === 'introductions') {
+      const turn = chat.turns[5];
+      assert(turn);
+      for (const answer of ['Same to you.', 'Me also.']) {
+        const result = stepScript(chat, sentences, { turnIndex: 5, attempts: 0 }, answer);
+        const mistake = turn.knownMistakes?.find((row) => row.wrong === answer);
+        assert(mistake);
+        assert.equal(result.outcome, 'close');
+        assert.equal(result.check.explanation, mistake.explanation);
+      }
+    }
   }
   console.log(
     'Scripted matcher passed: authored mistakes take precedence and all accepted replies score exact.',
@@ -73,6 +121,19 @@ function checkScriptedMatching() {
 
 async function run() {
   checkScriptedMatching();
+  const historicalFeedback = await buildConversationFeedback(
+    {
+      lessonId: new mongoose.Types.ObjectId(),
+      messages: [{ role: 'user', text: 'The saved phrase.' }],
+      durationSec: 1,
+      playedScript: { sentences: [{ id: 'saved', text: 'The saved phrase.' }] },
+    },
+    'removed-chapter',
+  );
+  assert.deepEqual(historicalFeedback.targetPhrases, {
+    used: ['The saved phrase.'],
+    missed: [],
+  });
   const testDatabase = `jcf_${process.pid}_${Date.now().toString(36)}`;
   await mongoose.connect(env.MONGODB_URI, {
     dbName: testDatabase,
@@ -87,6 +148,7 @@ async function run() {
   try {
     assert.equal((await mongoose.connection.db!.listCollections().toArray()).length, 0);
     ownsDatabase = true;
+    await ChapterProgress.createIndexes();
     for (const source of chapterSources) {
       const chapter = await Chapter.create({ ...source.chapter, version: 'flow-fixture' });
       for (const tr of Object.values(source.translations))
@@ -178,6 +240,7 @@ async function run() {
     });
     assert.equal(onboarded.status, 201);
     assert.deepEqual(Object.keys(onboarded.body).sort(), [
+      'chapterAvailable',
       'recommendedChapterLesson',
       'user',
       'userId',
@@ -245,6 +308,7 @@ async function run() {
       result: wrong,
     });
     assert.equal(firstResult.status, 200);
+    assert.equal(firstResult.body.recorded, true);
     assert.equal(
       firstResult.commands.filter((command) => command === 'update:learneritems').length,
       1,
@@ -274,16 +338,17 @@ async function run() {
       ).status,
       400,
     );
-    assert.equal(
-      (
-        await request(user._id, `/attempts/${attemptId}/results`, 'POST', {
-          exerciseId: target.id,
-          result: 'correct',
-          retry: true,
-        })
-      ).status,
-      200,
-    );
+    const retry = await request(user._id, `/attempts/${attemptId}/results`, 'POST', {
+      exerciseId: target.id,
+      result: 'correct',
+      retry: true,
+    });
+    assert.equal(retry.status, 200);
+    assert.equal(retry.body.recorded, true);
+    const retriedAttempt = await LessonAttempt.findById(attemptId).lean();
+    const retriedResult = retriedAttempt?.results.find((result) => result.exerciseId === target.id);
+    assert.equal(retriedResult?.result, wrong);
+    assert.equal(retriedResult?.retryResult, 'correct');
     const after = await LearnerItem.find({
       userId: user._id,
       itemSlug: { $in: multi.itemSlugs },
@@ -375,6 +440,73 @@ async function run() {
       (await request(user._id, `${first}/progress`, 'POST', { attemptId, score: 0 })).body.attempts,
       1,
     );
+    async function passAnotherAttempt(learnerId = user._id) {
+      const newAttempt = await request(learnerId, `${first}/attempts`, 'POST');
+      assert.equal(newAttempt.status, 201);
+      const newId = newAttempt.body.attemptId as string;
+      const newLesson = newAttempt.body.lesson as typeof lesson;
+      const newExercises = newLesson.stages.flatMap((stage) => stage.exercises);
+      for (const exercise of newExercises) {
+        const result = await request(learnerId, `/attempts/${newId}/results`, 'POST', {
+          exerciseId: exercise.id,
+          result: ['speak', 'reply_speak'].includes(exercise.type) ? 'said' : 'correct',
+        });
+        assert.equal(result.status, 200);
+        assert.equal(result.body.recorded, true);
+      }
+      assert.equal(
+        (
+          await request(learnerId, `/attempts/${newId}/complete`, 'POST', {
+            bestStreak: newExercises.length,
+          })
+        ).status,
+        200,
+      );
+      return newId;
+    }
+    const concurrentAttempts = await Promise.all([passAnotherAttempt(), passAnotherAttempt()]);
+    const concurrentProgress = await Promise.all(
+      concurrentAttempts.map((id) =>
+        request(user._id, `${first}/progress`, 'POST', { attemptId: id, score: 100 }),
+      ),
+    );
+    assert(concurrentProgress.every((result) => result.status === 200));
+    const accumulated = await ChapterProgress.findOne({
+      userId: user._id,
+      chapterSlug: chapter.slug,
+      lessonOrder: chapter.lessons[0].order,
+    }).lean();
+    assert.equal(accumulated?.attempts, 3);
+    assert.equal(accumulated?.bestScore, 100);
+    const raceUser = await User.create({
+      nativeLanguage: 'hi',
+      level: 'beginner',
+      goal: 'daily_conversation',
+      placement: { selfReported: 'beginner' },
+    });
+    const raceSource = chapterSources.find((source) => source.chapter.slug === chapter.slug)!;
+    await LearnerItem.insertMany(
+      raceSource.items.map((item) => ({ userId: raceUser._id, itemSlug: item.slug })),
+    );
+    const raceAttempts = await Promise.all([
+      passAnotherAttempt(raceUser._id),
+      passAnotherAttempt(raceUser._id),
+      passAnotherAttempt(raceUser._id),
+    ]);
+    const raceProgress = await Promise.all(
+      raceAttempts.map((id) =>
+        request(raceUser._id, `${first}/progress`, 'POST', { attemptId: id, score: 100 }),
+      ),
+    );
+    assert(raceProgress.every((result) => result.status === 200));
+    const racedDocument = await ChapterProgress.findOne({
+      userId: raceUser._id,
+      chapterSlug: chapter.slug,
+      lessonOrder: chapter.lessons[0].order,
+    }).lean();
+    assert.equal(racedDocument?.attempts, 3);
+    assert.equal(racedDocument?.bestScore, 100);
+    assert.equal(racedDocument?.attemptIds.length, 3);
     assert.equal(
       (await request(other._id, `${first}/progress`, 'POST', { attemptId, score: 100 })).status,
       404,
@@ -415,7 +547,7 @@ async function run() {
     });
     assert.equal(replayProgress.status, 200);
     assert.equal(replayProgress.body.passed, true);
-    assert.equal(replayProgress.body.bestScore, score);
+    assert.equal(replayProgress.body.bestScore, 100);
 
     for (let index = 1; index <= 3; index += 1) {
       const practice = await request(other._id, `${first}/attempts`, 'POST');
@@ -460,10 +592,16 @@ async function run() {
       challengeUserId: mongoose.Types.ObjectId,
       exactTurns: number,
       closeTurns = 0,
+      retryFirstTurn = false,
     ) {
       const started = await request(challengeUserId, `${challengePath}/attempts`, 'POST');
       assert.equal(started.status, 201);
       const challengeAttemptId = started.body.attemptId as string;
+      const savedChallenge = await LessonAttempt.findById(challengeAttemptId).lean();
+      assert.equal(
+        (savedChallenge?.challengeSnapshot as { scoringRule: string }).scoringRule,
+        'first_attempt',
+      );
       const challengeLesson = started.body.lesson as {
         lessonId: string;
         meta: { picked: number; role: string };
@@ -511,23 +649,37 @@ async function run() {
           .status,
         400,
       );
+      const submittedMessages = Array.from(
+        { length: challengeLesson.meta.picked },
+        (_, turnIndex) => ({
+          role: 'user',
+          text: `Answer ${turnIndex}`,
+          turnIndex,
+          outcome:
+            turnIndex < exactTurns
+              ? 'exact'
+              : turnIndex < exactTurns + closeTurns
+                ? 'close'
+                : 'off',
+          createdAt: new Date(),
+        }),
+      );
+      if (retryFirstTurn) {
+        submittedMessages[0]!.outcome = 'off';
+        submittedMessages.splice(1, 0, {
+          role: 'user',
+          text: 'Corrected first answer',
+          turnIndex: 0,
+          outcome: 'exact',
+          createdAt: new Date(),
+        });
+      }
       await Conversation.updateOne(
         { _id: conversationId },
         {
           $push: {
             messages: {
-              $each: Array.from({ length: challengeLesson.meta.picked }, (_, turnIndex) => ({
-                role: 'user',
-                text: `Answer ${turnIndex}`,
-                turnIndex,
-                outcome:
-                  turnIndex < exactTurns
-                    ? 'exact'
-                    : turnIndex < exactTurns + closeTurns
-                      ? 'close'
-                      : 'off',
-                createdAt: new Date(),
-              })),
+              $each: submittedMessages,
             },
           },
           $set: { status: 'completed', endedAt: new Date(), durationSec: 1 },
@@ -539,7 +691,10 @@ async function run() {
       assert.equal(result.status, 200);
       assert.equal(
         result.body.score,
-        Math.round((100 * (exactTurns + 0.7 * closeTurns)) / challengeLesson.meta.picked),
+        Math.round(
+          (100 * (exactTurns - (retryFirstTurn ? 1 : 0) + 0.7 * closeTurns)) /
+            challengeLesson.meta.picked,
+        ),
       );
       const repeated = await request(challengeUserId, `${challengePath}/progress`, 'POST', {
         conversationId,
@@ -609,6 +764,8 @@ async function run() {
       goal: 'daily_conversation',
       placement: { selfReported: 'beginner' },
     });
+    const retriedChallenge = await finishChallenge(exactUser._id, 4, 0, true);
+    assert.equal(retriedChallenge.score, 50);
     const mistakeUser = await User.create({
       settings: { unlockAll: true },
       nativeLanguage: 'hi',
@@ -663,6 +820,8 @@ async function run() {
           JSON.stringify({
             title: source.translations.hi!.chapter.lessons['4'].title,
             ...script,
+            turnCount: script.chat.turns.length,
+            scoringRule: 'first_attempt',
           }),
         ),
       );
@@ -816,6 +975,19 @@ async function run() {
     const due = await request(user._id, '/review');
     assert.equal(due.status, 200);
     assert.equal(due.body.available, true);
+    const currentDateNow = Date.now;
+    const fixedNow = Date.now();
+    Date.now = () => fixedNow;
+    try {
+      const homeSnapshot = await request(user._id, '/home');
+      const reviewSnapshot = await request(user._id, '/review');
+      assert.deepEqual(homeSnapshot.body.review, {
+        available: reviewSnapshot.body.available,
+        dueCount: reviewSnapshot.body.dueCount,
+      });
+    } finally {
+      Date.now = currentDateNow;
+    }
     const review = await request(user._id, '/review/attempts', 'POST');
     assert.equal(review.status, 201);
     const reviewId = review.body.attemptId as string;
@@ -848,14 +1020,34 @@ async function run() {
       'Chapter flow passed: snapshot, batched memory, retry, idempotency, ownership and three scripted Challenges.',
     );
   } finally {
-    const activeServer = server;
-    if (activeServer) await new Promise<void>((resolve) => activeServer.close(() => resolve()));
-    if (ownsDatabase) {
-      assert.equal(mongoose.connection.name, testDatabase);
-      await mongoose.connection.dropDatabase();
-      console.log('Deleted the isolated chapter flow test database.');
+    const cleanupErrors: unknown[] = [];
+    if (server) {
+      try {
+        await new Promise<void>((resolve, reject) =>
+          server!.close((error) => (error ? reject(error) : resolve())),
+        );
+      } catch (error) {
+        cleanupErrors.push(error);
+      }
     }
-    await mongoose.disconnect();
+    if (ownsDatabase) {
+      try {
+        assert.equal(mongoose.connection.name, testDatabase);
+        await mongoose.connection.dropDatabase();
+        console.log('Deleted the isolated chapter flow test database.');
+      } catch (error) {
+        cleanupErrors.push(error);
+      }
+    }
+    try {
+      await mongoose.disconnect();
+    } catch (error) {
+      cleanupErrors.push(error);
+    }
+    if (cleanupErrors.length > 0) {
+      console.error('Chapter flow cleanup failed.', cleanupErrors);
+      process.exitCode = 1;
+    }
   }
 }
 

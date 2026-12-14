@@ -78,7 +78,17 @@ export const chapterDialogueSchema = z
     const ids = dialogue.turns.map((turn) => turn.id);
     if (new Set(ids).size !== ids.length)
       ctx.addIssue({ code: 'custom', path: ['turns'], message: 'Duplicate dialogue turn IDs' });
+    const sentenceTargets = new Map<string, string>();
     for (const [index, turn] of dialogue.turns.entries()) {
+      const sentenceId = turn.phraseId ?? turn.id;
+      const previousTarget = sentenceTargets.get(sentenceId);
+      if (previousTarget !== undefined && previousTarget !== turn.target)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['turns', index, 'phraseId'],
+          message: `Sentence ID ${sentenceId} is used by different targets`,
+        });
+      else sentenceTargets.set(sentenceId, turn.target);
       if (!turn.alternatives?.length && !turn.knownMistakes?.length)
         ctx.addIssue({
           code: 'custom',
@@ -270,6 +280,7 @@ export const chapterSchema = z
     order: z.number().int().min(1),
     hintsDefault: z.boolean().optional(),
     testOutScore: z.number().int().min(1).max(100),
+    exerciseSlugs: z.array(contentSlugSchema).optional(),
     dialogue: chapterDialogueSchema.optional(),
     lessons: z
       .array(recipeSchema)
