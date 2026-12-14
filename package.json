@@ -22,6 +22,7 @@
     "check:chapters": "tsx src/scripts/checkChapters.ts",
     "check:generator": "tsx src/scripts/checkGenerator.ts",
     "check:review": "tsx src/scripts/checkReview.ts",
+    "check:profile-dev": "tsx src/scripts/checkProfileDev.ts",
     "check:chapter-path": "tsx src/scripts/checkChapterPath.ts",
     "bench:tts": "tsx src/scripts/benchTts.ts",
     "cleanup:legacy": "tsx src/scripts/cleanupLegacy.ts"

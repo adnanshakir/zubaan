@@ -37,6 +37,7 @@ export function computeChapterPath(
   chapters: readonly ChapterPathChapter[],
   progressRows: readonly ChapterPathProgress[],
   userLevel: string,
+  unlockAll = false,
 ) {
   const rank = (level: string) => LEVEL_RANK[level as keyof typeof LEVEL_RANK] ?? 0;
   const sorted = [...chapters].sort(
@@ -65,13 +66,11 @@ export function computeChapterPath(
     const rows = byChapter.get(chapter.slug);
     const testedOut = [...(rows?.values() ?? [])].some((row) => row.testedOut);
     const skippedBelowStart = index < startIndex;
-    const status = skippedBelowStart
-      ? 'available'
-      : completed[index]
-        ? 'completed'
-        : index === currentIndex
-          ? 'available'
-          : 'locked';
+    const status = completed[index]
+      ? 'completed'
+      : unlockAll || skippedBelowStart || index === currentIndex
+        ? 'available'
+        : 'locked';
     const lessons = [...chapter.lessons]
       .sort((a, b) => a.order - b.order)
       .map((lesson, lessonIndex, ordered) => {
@@ -82,7 +81,9 @@ export function computeChapterPath(
             ? 'locked'
             : row?.passed
               ? 'completed'
-              : lessonIndex === 0 ||
+              : unlockAll ||
+                  skippedBelowStart ||
+                  lessonIndex === 0 ||
                   lesson.role === 'challenge' ||
                   (previous && rows?.get(previous.order)?.passed)
                 ? 'available'
@@ -103,6 +104,7 @@ export function computeChapterPath(
       skippedBelowStart,
       completed: completed[index],
       testedOut,
+      passedLessons: lessons.filter((lesson) => rows?.get(lesson.order)?.passed).length,
       lessons,
     };
   });

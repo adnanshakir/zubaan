@@ -274,29 +274,23 @@ function latinWordCount(text: string): number {
   return text.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g)?.length ?? 0;
 }
 
-export function stepScript(
-  chat: { turns: readonly ScriptTurn[]; closingLine: string },
-  sentences: readonly ScriptSentence[],
-  state: ScriptState,
-  userText: string,
-): ScriptStep {
-  const turns = chat.turns;
-  const turn = turns[state.turnIndex];
-  if (!turn) {
+function checkTurn(turn: ScriptTurn, target: string, userText: string): TurnCheck {
+  const answerWords = tokenize(userText);
+  const known = (turn.knownMistakes ?? []).filter((mistake) =>
+    containsPhrase(answerWords, mistake.wrong),
+  );
+  if (known.length > 0) {
     return {
-      reply: chat.closingLine,
-      state,
-      finished: true,
-      outcome: 'off',
-      revealHint: false,
-      check: OFF,
+      outcome: 'close',
+      corrected: target,
+      explanation: known
+        .slice(0, 2)
+        .map((mistake) => mistake.explanation)
+        .join(' '),
+      mistakeType: known[0].type,
     };
   }
-  const sentence = sentences.find((item) => item.id === turn.sentenceId);
-  if (!sentence) {
-    throw new Error(`Scripted lesson turn references unknown sentence ${turn.sentenceId}`);
-  }
-  const candidates = [sentence.text, ...(turn.alternatives ?? [])];
+  const candidates = [target, ...(turn.alternatives ?? [])];
   const grammar = checkGrammar(userText);
   const grammarCheck: TurnCheck | null = grammar
     ? {
@@ -320,42 +314,48 @@ export function stepScript(
           0,
         );
   const selected = checks[bestIndex] ?? OFF;
-  let check: TurnCheck;
   if (exactIndex >= 0) {
-    check = {
-      ...checks[exactIndex],
-      corrected: '',
-      explanation: '',
-      mistakeType: 'other',
-    };
-  } else if (turn.free === true && latinWordCount(userText) >= 3) {
-    check = grammarCheck ?? {
-      outcome: 'exact',
-      corrected: '',
-      explanation: '',
-      mistakeType: 'other',
-    };
-  } else if (selected.outcome === 'off') {
-    check = grammarCheck ? { ...grammarCheck, outcome: 'off' } : selected;
-  } else {
-    check = {
-      ...selected,
-      corrected: candidates[bestIndex] ?? sentence.text,
-    };
+    return checks[exactIndex];
   }
-  if (check.outcome === 'close') {
-    const answerWords = tokenize(userText);
-    const known = (turn.knownMistakes ?? []).filter((mistake) =>
-      containsPhrase(answerWords, mistake.wrong),
+  if (turn.free === true && latinWordCount(userText) >= 3) {
+    return (
+      grammarCheck ?? {
+        outcome: 'exact',
+        corrected: '',
+        explanation: '',
+        mistakeType: 'other',
+      }
     );
-    if (known.length > 0) {
-      check.explanation = known
-        .slice(0, 2)
-        .map((mistake) => mistake.explanation)
-        .join(' ');
-      check.mistakeType = known[0]?.type ?? check.mistakeType;
-    }
   }
+  if (selected.outcome === 'off') {
+    return grammarCheck ? { ...grammarCheck, outcome: 'off' } : selected;
+  }
+  return { ...selected, corrected: candidates[bestIndex] ?? target };
+}
+
+export function stepScript(
+  chat: { turns: readonly ScriptTurn[]; closingLine: string },
+  sentences: readonly ScriptSentence[],
+  state: ScriptState,
+  userText: string,
+): ScriptStep {
+  const turns = chat.turns;
+  const turn = turns[state.turnIndex];
+  if (!turn) {
+    return {
+      reply: chat.closingLine,
+      state,
+      finished: true,
+      outcome: 'off',
+      revealHint: false,
+      check: OFF,
+    };
+  }
+  const sentence = sentences.find((item) => item.id === turn.sentenceId);
+  if (!sentence) {
+    throw new Error(`Scripted lesson turn references unknown sentence ${turn.sentenceId}`);
+  }
+  const check = checkTurn(turn, sentence.text, userText);
   const attempts = state.attempts + 1;
   const otherTurnMatch = turns.some((otherTurn, index) => {
     if (index === state.turnIndex) return false;

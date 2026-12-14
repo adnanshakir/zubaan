@@ -111,6 +111,431 @@
       ]
     },
     {
+      "name": "Profile",
+      "item": [
+        {
+          "name": "GET /users/me - current profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me",
+            "description": "Returns the current learner profile, placement summary, and settings. Uses x-user-id."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/users/me",
+                "description": "Returns the current learner profile, placement summary, and settings. Uses x-user-id."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"name\": \"Asha\",\n  \"nativeLanguage\": \"hi\",\n  \"goal\": \"travel\",\n  \"level\": \"beginner\",\n  \"dailyGoalMinutes\": 15,\n  \"placement\": {\n    \"measured\": null,\n    \"selfReported\": \"beginner\",\n    \"source\": null\n  },\n  \"settings\": {\n    \"unlockAll\": false\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"name\", \"nativeLanguage\", \"goal\", \"level\", \"dailyGoalMinutes\", \"placement\", \"settings\"]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /users/me - update settings",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me",
+            "description": "Updates a subset of name, goal, dailyGoalMinutes, nativeLanguage (hi), and settings.unlockAll. Name can be blank to clear it. Level changes use PUT /placement/level. Uses x-user-id.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Asha\",\n  \"goal\": \"travel\",\n  \"dailyGoalMinutes\": 15,\n  \"settings\": {\n    \"unlockAll\": true\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/users/me",
+                "description": "Updates a subset of name, goal, dailyGoalMinutes, nativeLanguage (hi), and settings.unlockAll. Name can be blank to clear it. Level changes use PUT /placement/level. Uses x-user-id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Asha\",\n  \"goal\": \"travel\",\n  \"dailyGoalMinutes\": 15,\n  \"settings\": {\n    \"unlockAll\": true\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"name\": \"Asha\",\n  \"nativeLanguage\": \"hi\",\n  \"goal\": \"travel\",\n  \"level\": \"beginner\",\n  \"dailyGoalMinutes\": 15,\n  \"placement\": {\n    \"measured\": null,\n    \"selfReported\": \"beginner\",\n    \"source\": null\n  },\n  \"settings\": {\n    \"unlockAll\": true\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"name\", \"nativeLanguage\", \"goal\", \"level\", \"dailyGoalMinutes\", \"placement\", \"settings\"]); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Developer tools",
+      "item": [
+        {
+          "name": "GET /dev/status - check availability",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/dev/status",
+            "description": "Returns enabled for an attached learner when DEV_TOOLS=true. Returns 404 otherwise."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/dev/status",
+                "description": "Returns enabled for an attached learner when DEV_TOOLS=true. Returns 404 otherwise."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"enabled\": true\n}"
+            },
+            {
+              "name": "404 Dev tools disabled",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/dev/status",
+                "description": "Returns enabled for an attached learner when DEV_TOOLS=true. Returns 404 otherwise."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"message\": \"Not found\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "pm.test('Dev feature status', function () { pm.expect(pm.response.code).to.be.oneOf([200, 404]); });",
+                  "if (pm.response.code === 200) pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"enabled\"]); });",
+                  "if (pm.response.code === 404) pm.test('Dev tools are disabled', function () { pm.expect(data).to.have.property('error'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /dev/reset-progress - reset learner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/dev/reset-progress",
+            "description": "Deletes chapter progress, learner memory, attempts, and conversations for the attached learner. Use a disposable learner. Keeps the profile and settings. Requires DEV_TOOLS=true."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/dev/reset-progress",
+                "description": "Deletes chapter progress, learner memory, attempts, and conversations for the attached learner. Use a disposable learner. Keeps the profile and settings. Requires DEV_TOOLS=true."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"deleted\": {\n    \"chapterProgress\": 2,\n    \"learnerItems\": 8,\n    \"attempts\": 3,\n    \"conversations\": 1\n  }\n}"
+            },
+            {
+              "name": "404 Dev tools disabled",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/dev/reset-progress",
+                "description": "Deletes chapter progress, learner memory, attempts, and conversations for the attached learner. Use a disposable learner. Keeps the profile and settings. Requires DEV_TOOLS=true."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"message\": \"Not found\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "pm.test('Dev feature status', function () { pm.expect(pm.response.code).to.be.oneOf([200, 404]); });",
+                  "if (pm.response.code === 200) pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"deleted\"]); });",
+                  "if (pm.response.code === 404) pm.test('Dev tools are disabled', function () { pm.expect(data).to.have.property('error'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /dev/set-strengths - set all strengths",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/dev/set-strengths",
+            "description": "Upserts learner memory for every authored item. Send an integer strength from 0 through 5 and optional ageDays (defaults to 0). Requires DEV_TOOLS=true.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"strength\": 3,\n  \"ageDays\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/dev/set-strengths",
+                "description": "Upserts learner memory for every authored item. Send an integer strength from 0 through 5 and optional ageDays (defaults to 0). Requires DEV_TOOLS=true.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"strength\": 3,\n  \"ageDays\": 3\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"itemCount\": 60,\n  \"strength\": 3,\n  \"lastSeenAt\": \"2026-12-11T09:00:00.000Z\"\n}"
+            },
+            {
+              "name": "404 Dev tools disabled",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "{{baseUrl}}/dev/set-strengths",
+                "description": "Upserts learner memory for every authored item. Send an integer strength from 0 through 5 and optional ageDays (defaults to 0). Requires DEV_TOOLS=true.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"strength\": 3,\n  \"ageDays\": 3\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"message\": \"Not found\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "pm.test('Dev feature status', function () { pm.expect(pm.response.code).to.be.oneOf([200, 404]); });",
+                  "if (pm.response.code === 200) pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"itemCount\", \"strength\", \"lastSeenAt\"]); });",
+                  "if (pm.response.code === 404) pm.test('Dev tools are disabled', function () { pm.expect(data).to.have.property('error'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Chapters",
       "item": [
         {
@@ -124,7 +549,7 @@
               }
             ],
             "url": "{{baseUrl}}/chapters",
-            "description": "Chapter list ordered by level and order, with the learner's lesson status and best score. Uses x-user-id. Optional lang=hi."
+            "description": "Chapter list ordered by level and order, with the learner's lesson status and best score. Uses x-user-id. Optional lang=hi. Each chapter includes passedLessons, the number of its lessons passed."
           },
           "event": [
             {
@@ -133,7 +558,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Chapters are an array', function () { pm.expect(pm.response.json()).to.be.an('array'); });"
+                  "pm.test('Chapters are an array', function () { pm.expect(pm.response.json()).to.be.an('array'); });",
+                  "pm.test('Chapters expose passedLessons', function () { for (const chapter of pm.response.json()) pm.expect(chapter.passedLessons).to.be.within(0, 4); });"
                 ]
               }
             }
@@ -1803,7 +2229,7 @@
               }
             ],
             "url": "{{baseUrl}}/chapters",
-            "description": "Chapter list ordered by level and order, with the learner's lesson status and best score. Uses x-user-id. Optional lang=hi."
+            "description": "Chapter list ordered by level and order, with the learner's lesson status and best score. Uses x-user-id. Optional lang=hi. Each chapter includes passedLessons, the number of its lessons passed."
           },
           "event": [
             {
@@ -1814,7 +2240,8 @@
                   "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "pm.test('Chapters are an array', function () { pm.expect(pm.response.json()).to.be.an('array'); });",
                   "pm.collectionVariables.set('chapterSlug', 'introductions');",
-                  "pm.collectionVariables.set('chapterLessonOrder', '4');"
+                  "pm.collectionVariables.set('chapterLessonOrder', '4');",
+                  "pm.test('Chapters expose passedLessons', function () { for (const chapter of pm.response.json()) pm.expect(chapter.passedLessons).to.be.within(0, 4); });"
                 ]
               }
             }

@@ -19,7 +19,60 @@ import { chapterSources } from '../content/chapters/index.js';
 import { stepScript } from '../utils/scripted-lesson.js';
 import { buildFeedback } from '../services/feedbackService.js';
 
+function checkScriptedMatching() {
+  const mistakes = [
+    { slug: 'directions', index: 1, text: 'How much far is it?' },
+    { slug: 'introductions', index: 0, text: 'Myself Ravi.' },
+    { slug: 'introductions', index: 2, text: 'I stay in Delhi.' },
+  ];
+  for (const source of chapterSources) {
+    const { chat, sentences } = buildChallenge(source.chapter, source.translations.hi!.chapter);
+    for (const [turnIndex, turn] of chat.turns.entries()) {
+      const target = sentences.find((sentence) => sentence.id === turn.sentenceId)!.text;
+      const state = { turnIndex, attempts: 0 };
+      for (const reply of [target, ...(turn.alternatives ?? [])]) {
+        const result = stepScript(chat, sentences, state, reply);
+        assert.equal(result.outcome, 'exact', reply);
+        assert.equal(result.check.corrected, '', reply);
+        assert.equal(result.state.turnIndex, turnIndex + 1, reply);
+      }
+    }
+    assert(
+      chat.turns.some((turn) => turn.alternatives?.length),
+      source.chapter.slug,
+    );
+    for (const { index, text } of mistakes.filter(({ slug }) => slug === source.chapter.slug)) {
+      const turn = chat.turns[index];
+      const authoring = turn.knownMistakes?.find((mistake) => mistake.wrong === text);
+      assert(authoring, text);
+      const result = stepScript(chat, sentences, { turnIndex: index, attempts: 0 }, text);
+      assert.deepEqual(result.check, {
+        outcome: 'close',
+        corrected: sentences.find((sentence) => sentence.id === turn.sentenceId)!.text,
+        explanation: authoring.explanation,
+        mistakeType: authoring.type,
+      });
+      assert.equal(result.outcome, 'close');
+    }
+    if (source.chapter.slug === 'directions') {
+      const state = { turnIndex: 5, attempts: 0 };
+      assert.equal(
+        stepScript(chat, sentences, state, 'Pineapple').reply,
+        'Sorry, what would you say to thank me?',
+      );
+      assert.equal(
+        stepScript(chat, sentences, state, "Thanks a lot. That's very helpful.").reply,
+        "You're welcome, Ravi. Take care!",
+      );
+    }
+  }
+  console.log(
+    'Scripted matcher passed: authored mistakes take precedence and all accepted replies score exact.',
+  );
+}
+
 async function run() {
+  checkScriptedMatching();
   const testDatabase = `jcf_${process.pid}_${Date.now().toString(36)}`;
   await mongoose.connect(env.MONGODB_URI, {
     dbName: testDatabase,

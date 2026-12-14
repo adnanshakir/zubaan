@@ -7,23 +7,6 @@ import { env } from '../config/env.js';
 import { applyResult } from '../utils/chapter-result.js';
 import { ApiError } from '../utils/ApiError.js';
 
-export async function chapterLessonStatus(userId: Types.ObjectId, slug: string, order: number) {
-  const chapter = await Chapter.findOne({ slug }).select('lessons.order').lean();
-  if (!chapter) throw new ApiError(404, 'Chapter not found');
-  const orders = chapter.lessons.map((lesson) => lesson.order).sort((a, b) => a - b);
-  const index = orders.indexOf(order);
-  if (index < 0) throw new ApiError(404, 'Chapter lesson not found');
-  const rows = await ChapterProgress.find({ userId, chapterSlug: slug })
-    .select('lessonOrder passed')
-    .lean();
-  const passed = new Set(rows.filter((row) => row.passed).map((row) => row.lessonOrder));
-  return passed.has(order)
-    ? 'completed'
-    : index === 0 || index === orders.length - 1 || passed.has(orders[index - 1])
-      ? 'available'
-      : 'locked';
-}
-
 export async function saveChapterProgress(
   userId: Types.ObjectId,
   slug: string,

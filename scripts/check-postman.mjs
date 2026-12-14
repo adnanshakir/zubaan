@@ -58,6 +58,8 @@ const prefixes = {
   reviewRoutes: '/api/review',
   onboardingRoutes: '/api/onboarding',
   placementRoutes: '/api/placement',
+  userRoutes: '/api/users',
+  devRoutes: '/api/dev',
   speechRoutes: '/api/speech',
 };
 const canonical = (value) => path.posix.normalize(value).replace(/:[^/]+/g, ':param');

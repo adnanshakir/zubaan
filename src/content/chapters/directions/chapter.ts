@@ -133,7 +133,7 @@ export const directionsChapter: ChapterDef = {
           "Thanks a lot. That's really helpful.",
         ],
         hint: 'Thank Sam and say the directions are helpful.',
-        repeat: 'It was my pleasure. What would you say back?',
+        repeat: 'Sorry, what would you say to thank me?',
         knownMistakes: [
           {
             wrong: 'Thank you for your kind help only.',
@@ -148,7 +148,7 @@ export const directionsChapter: ChapterDef = {
         ],
       },
     ],
-    closingLine: 'You are welcome, Ravi. Take care!',
+    closingLine: "You're welcome, Ravi. Take care!",
   },
   lessons: [
     {

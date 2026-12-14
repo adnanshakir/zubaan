@@ -5,7 +5,6 @@ import { ApiError } from '../utils/ApiError.js';
 import type { AttemptResultInput, CompleteAttemptInput } from '../validators/attemptValidator.js';
 import { getChapterLesson } from './chapterService.js';
 import { LearnerItem } from '../models/LearnerItem.js';
-import { chapterLessonStatus } from './chapterProgressService.js';
 
 function findAttempt(userId: Types.ObjectId, attemptId: string): Promise<LessonAttemptDocument> {
   if (!isValidObjectId(attemptId)) throw new ApiError(404, 'Attempt not found');
@@ -84,14 +83,7 @@ export async function createChapterAttempt(
   order: number,
   lang?: string,
 ) {
-  const status = await chapterLessonStatus(user._id, slug, order);
-  if (status === 'locked')
-    throw new ApiError(
-      403,
-      'Finish the previous chapter lesson to unlock this one.',
-      'LESSON_LOCKED',
-    );
-  const lesson = await getChapterLesson(slug, order, user, lang);
+  const lesson = await getChapterLesson(slug, order, user, lang, true);
   if ('lessonId' in lesson) {
     const attempt = await LessonAttempt.create({
       userId: user._id,

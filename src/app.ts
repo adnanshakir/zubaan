@@ -3,6 +3,8 @@ import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
 
+import { userRouter } from './routes/userRoutes.js';
+import { devRouter } from './routes/devRoutes.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { conversationRouter } from './routes/conversationRoutes.js';
 import { attemptRouter } from './routes/attemptRoutes.js';
@@ -60,6 +62,8 @@ app.use(
 );
 
 app.use('/api/onboarding', onboardingRouter);
+app.use('/api/users', userRouter);
+app.use('/api/dev', devRouter);
 app.use('/api/placement', placementRouter);
 app.use('/api/chapters', chapterRouter);
 app.use('/api/review', reviewRouter);
