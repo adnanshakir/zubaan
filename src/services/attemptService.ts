@@ -4,6 +4,7 @@ import { LessonAttempt, type LessonAttemptDocument } from '../models/LessonAttem
 import { ApiError } from '../utils/ApiError.js';
 import type { AttemptResultInput, CompleteAttemptInput } from '../validators/attemptValidator.js';
 import { getChapterLesson } from './chapterService.js';
+import { publicChapterSnapshot } from '../utils/api-contract.js';
 import { LearnerItem } from '../models/LearnerItem.js';
 
 function findAttempt(userId: Types.ObjectId, attemptId: string): Promise<LessonAttemptDocument> {
@@ -21,7 +22,8 @@ function findAttempt(userId: Types.ObjectId, attemptId: string): Promise<LessonA
 function response(attempt: LessonAttemptDocument) {
   return {
     attemptId: attempt._id.toString(),
-    lessonId: attempt.lessonId?.toString() ?? null,
+    lang: (attempt.chapterLesson as { lang?: string } | undefined)?.lang ?? 'hi',
+
     startedAt: attempt.startedAt,
     completedAt: attempt.completedAt ?? null,
     bestStreak: attempt.bestStreak,
@@ -46,13 +48,13 @@ function response(attempt: LessonAttemptDocument) {
           chapterSlug: attempt.chapterSlug,
           lessonOrder: attempt.lessonOrder,
           role: attempt.role,
-          chapterLesson: attempt.chapterLesson,
+          chapterLesson: publicChapterSnapshot(attempt.chapterLesson),
         }
       : {}),
     ...(attempt.source === 'review'
       ? {
           source: 'review',
-          chapterLesson: attempt.chapterLesson,
+          chapterLesson: publicChapterSnapshot(attempt.chapterLesson),
           reviewItems: (attempt.reviewItems ?? []).map((item) => {
             const strengthAfter = attempt.results.reduce((strength, result) => {
               const exercise = attempt.chapterSnapshot?.find(
@@ -75,7 +77,7 @@ function response(attempt: LessonAttemptDocument) {
 
 type ChapterExerciseLesson = Exclude<
   Awaited<ReturnType<typeof getChapterLesson>>,
-  { lessonId: string }
+  { chapterSlug: string }
 >;
 
 export async function createChapterAttempt(
@@ -87,8 +89,13 @@ export async function createChapterAttempt(
   const lesson = await getChapterLesson(slug, order, user, lang, {
     includeChallengeSnapshot: true,
   });
-  if ('lessonId' in lesson) {
-    const publicLesson = { lessonId: lesson.lessonId, meta: lesson.meta };
+  if ('chapterSlug' in lesson) {
+    const publicLesson = {
+      chapterSlug: slug,
+      lessonOrder: order,
+      lang: lesson.lang,
+      meta: lesson.meta,
+    };
     const challengeSnapshot = 'challengeSnapshot' in lesson ? lesson.challengeSnapshot : undefined;
     if (!challengeSnapshot)
       throw new ApiError(500, 'Challenge script snapshot is missing', 'INVALID_CHAPTER_CONTENT');
@@ -98,7 +105,7 @@ export async function createChapterAttempt(
       role: 'challenge',
       chapterSlug: slug,
       lessonOrder: order,
-      lessonId: publicLesson.lessonId,
+      lessonId: 'challengeChapterId' in lesson ? lesson.challengeChapterId : undefined,
       chapterLesson: publicLesson,
       chapterSnapshot: [],
       challengeSnapshot,

@@ -23,6 +23,7 @@ const correctionSchema = new Schema(
 
 const conversationMessageSchema = new Schema(
   {
+    native: { type: String, trim: true },
     role: {
       type: String,
       enum: ['user', 'ai'],

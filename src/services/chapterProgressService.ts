@@ -230,13 +230,18 @@ export async function saveChallengeProgress(
   const served = attempt.chapterLesson as
     | {
         lessonId?: string;
+        chapterSlug?: string;
+        lessonOrder?: number;
         meta?: { chapterSlug?: string; order?: number; role?: string; picked?: number };
       }
     | undefined;
   const challengeSnapshot = attempt.challengeSnapshot as
     { turnCount?: number; scoringRule?: string } | undefined;
   if (
-    served?.lessonId !== conversation.lessonId.toString() ||
+    (served?.lessonId
+      ? served.lessonId !== conversation.lessonId.toString()
+      : served?.chapterSlug !== slug || served.lessonOrder !== order) ||
+    !served ||
     served.meta?.chapterSlug !== slug ||
     served.meta.order !== order ||
     served.meta.role !== 'challenge' ||

@@ -805,7 +805,7 @@ export const cafeExercises: ExerciseDef[] = [
       'cafe-card-word',
     ],
     content: {
-      prompt: 'Match each café word with its Hindi meaning.',
+      prompt: 'Match each word with its meaning.',
       pairs: [{ en: 'sandwich' }, { en: 'slice of cake' }, { en: 'water' }, { en: 'card' }],
     },
   },

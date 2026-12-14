@@ -22,9 +22,10 @@ export function buildExercise(def: ExerciseDef, translation: ExerciseTranslation
         id,
         type: def.type,
         ...def.content,
+        promptNative: required(tr.promptNative, `${id}.promptNative`),
         pairs: def.content.pairs.map(({ en }) => ({
           en,
-          hi: required(tr.pairs?.[en], `${id}.pairs.${en}`),
+          native: required(tr.pairs?.[en], `${id}.pairs.${en}`),
         })),
       };
     case 'mcq':
@@ -32,7 +33,7 @@ export function buildExercise(def: ExerciseDef, translation: ExerciseTranslation
         id,
         type: def.type,
         ...def.content,
-        promptHi: tr.promptHi,
+        promptNative: tr.promptNative,
         explanation: tr.explanation ?? def.content.explanation,
       };
     case 'listen_pick':
@@ -54,7 +55,7 @@ export function buildExercise(def: ExerciseDef, translation: ExerciseTranslation
         id,
         type: def.type,
         ...def.content,
-        hi: required(tr.hi, `${id}.hi`),
+        native: required(tr.native, `${id}.native`),
         explanation: tr.explanation ?? def.content.explanation,
       };
     case 'type_gap':
@@ -62,7 +63,7 @@ export function buildExercise(def: ExerciseDef, translation: ExerciseTranslation
         id,
         type: def.type,
         ...def.content,
-        hi: required(tr.hi, `${id}.hi`),
+        native: required(tr.native, `${id}.native`),
         explanation: tr.explanation ?? def.content.explanation,
       };
     case 'order_words':
@@ -70,7 +71,7 @@ export function buildExercise(def: ExerciseDef, translation: ExerciseTranslation
         id,
         type: def.type,
         ...def.content,
-        promptHi: required(tr.promptHi, `${id}.promptHi`),
+        promptNative: required(tr.promptNative, `${id}.promptNative`),
         explanation: tr.explanation ?? def.content.explanation,
       };
     case 'speak':
@@ -81,7 +82,7 @@ export function buildExercise(def: ExerciseDef, translation: ExerciseTranslation
         id,
         type: def.type,
         ...def.content,
-        hint: { en: def.content.hint.en, hi: nativeHint, native: nativeHint },
+        hint: { en: def.content.hint.en, native: nativeHint },
         explanation: tr.explanation ?? def.content.explanation,
       };
     }
@@ -93,7 +94,7 @@ export function buildItemSentence(item: ItemDef, translation: string): Sentence 
   return {
     id: item.slug,
     text: item.text,
-    hi: required(translation, item.slug),
+    native: required(translation, item.slug),
     meaning: translation,
     tip: 'Say the sentence aloud.',
     chunks: item.text.split(' '),
@@ -126,15 +127,18 @@ export function buildChallenge(
         const nativeHint = required(tr.turns?.[turn.id]?.hint, `${chapter.slug}.${turn.id}.hint`);
         return {
           ai: turn.ai,
+          native: required(tr.turns?.[turn.id]?.ai, `${chapter.slug}.${turn.id}.ai`),
+          repeatNative: required(tr.turns?.[turn.id]?.repeat, `${chapter.slug}.${turn.id}.repeat`),
           sentenceId: turn.phraseId ?? turn.id,
           alternatives: turn.alternatives,
-          hint: { en: turn.hint, hi: nativeHint, native: nativeHint },
+          hint: { en: turn.hint, native: nativeHint },
           repeat: turn.repeat,
           knownMistakes: turn.knownMistakes,
           free: turn.free,
         };
       }),
       closingLine: dialogue.closingLine,
+      closingNative: required(tr.closingLine, `${chapter.slug}.closingLine`),
     },
     sentences: [...sentences].map(([id, text]) => ({ id, text })),
   };

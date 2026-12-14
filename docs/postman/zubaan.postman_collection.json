@@ -121,6 +121,31 @@
                 ]
               }
             }
+          ],
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/review/attempts",
+                "description": "Creates a Review attempt and returns its generated lesson and exercise snapshot; returns 409 when nothing is due."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"attemptId\": \"6b1fad45e710d945410a3015\",\n  \"lesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [\n      {\n        \"id\": \"words\",\n        \"title\": \"Learn the words\",\n        \"intro\": \"Meet the words and phrases you will need.\",\n        \"exercises\": [\n          {\n            \"id\": \"cafe-match-words\",\n            \"type\": \"match_pairs\",\n            \"prompt\": \"Match each word with its meaning.\",\n            \"pairs\": [\n              {\n                \"en\": \"menu\",\n                \"native\": \"खाने-पीने की चीज़ों की सूची\"\n              },\n              {\n                \"en\": \"bill\",\n                \"native\": \"भुगतान की कुल रकम वाला बिल\"\n              },\n              {\n                \"en\": \"flat white\",\n                \"native\": \"एस्प्रेसो और बारीक झाग वाले गर्म दूध की कॉफ़ी\"\n              }\n            ],\n            \"promptNative\": \"कैफ़े के हर शब्द को उसके हिंदी अर्थ से मिलाइए।\"\n          },\n          {\n            \"id\": \"cafe-menu-listen\",\n            \"type\": \"listen_pick\",\n            \"prompt\": \"Listen and choose what you hear.\",\n            \"text\": \"Could I see the menu, please?\",\n            \"options\": [\n              \"Could I see the manager, please?\",\n              \"Could I see the menu, please?\",\n              \"Could I see the map, please?\",\n              \"Could I see the bill, please?\"\n            ],\n            \"correct\": \"Could I see the menu, please?\",\n            \"explanation\": \"Listen for the words in the spoken phrase.\"\n          }\n        ]\n      },\n      {\n        \"id\": \"sentences\",\n        \"title\": \"Build the sentences\",\n        \"intro\": \"Practise the grammar, then say each sentence out loud.\",\n        \"exercises\": []\n      }\n    ],\n    \"meta\": {\n      \"chapterSlug\": \"review\",\n      \"order\": 1,\n      \"role\": \"build\",\n      \"title\": \"Review\",\n      \"showHints\": true,\n      \"requested\": 8,\n      \"picked\": 2,\n      \"warnings\": [\n        \"Pool has 2 review exercises; requested 8.\"\n      ],\n      \"picks\": [\n        {\n          \"exerciseSlug\": \"cafe-match-words\",\n          \"type\": \"match_pairs\",\n          \"difficulty\": 1,\n          \"itemSlugs\": [\n            \"cafe-menu\",\n            \"cafe-bill\",\n            \"cafe-flat-white\"\n          ]\n        },\n        {\n          \"exerciseSlug\": \"cafe-menu-listen\",\n          \"type\": \"listen_pick\",\n          \"difficulty\": 2,\n          \"itemSlugs\": [\n            \"cafe-menu\"\n          ]\n        }\n      ]\n    }\n  },\n  \"snapshot\": [\n    {\n      \"exerciseId\": \"cafe-match-words\",\n      \"stageId\": \"words\",\n      \"slug\": \"cafe-match-words\",\n      \"type\": \"match_pairs\",\n      \"difficulty\": 1,\n      \"itemSlugs\": [\n        \"cafe-menu\",\n        \"cafe-bill\",\n        \"cafe-flat-white\"\n      ]\n    },\n    {\n      \"exerciseId\": \"cafe-menu-listen\",\n      \"stageId\": \"words\",\n      \"slug\": \"cafe-menu-listen\",\n      \"type\": \"listen_pick\",\n      \"difficulty\": 2,\n      \"itemSlugs\": [\n        \"cafe-menu\"\n      ]\n    }\n  ]\n}"
+            }
           ]
         }
       ]
@@ -595,7 +620,7 @@
               }
             ],
             "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}",
-            "description": "Builds the whole lesson deterministically without saving attempts or progress. Optional lang=hi. Challenges return a dialogue lessonId; start them through the chapter attempt and conversation routes. Requires seeded chapter content. A locked lesson returns 403 LESSON_LOCKED."
+            "description": "Builds the whole lesson deterministically without saving attempts or progress. Optional lang=hi. Challenges return chapterSlug, lessonOrder and lang; start them through the chapter attempt and conversation routes. Requires seeded chapter content. A locked lesson returns 403 LESSON_LOCKED."
           },
           "event": [
             {
@@ -607,6 +632,31 @@
                   "pm.test('Response has metadata', function () { pm.expect(pm.response.json()).to.have.property('meta'); });"
                 ]
               }
+            }
+          ],
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}",
+                "description": "Builds the whole lesson deterministically without saving attempts or progress. Optional lang=hi. Challenges return chapterSlug, lessonOrder and lang; start them through the chapter attempt and conversation routes. Requires seeded chapter content. A locked lesson returns 403 LESSON_LOCKED."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"lang\": \"hi\",\n  \"sentences\": [],\n  \"stages\": [\n    {\n      \"id\": \"words\",\n      \"title\": \"Learn the words\",\n      \"intro\": \"Meet the words and phrases you will need.\",\n      \"exercises\": [\n        {\n          \"id\": \"introductions-11-mcq\",\n          \"type\": \"mcq\",\n          \"prompt\": \"Ask a new neighbour for their name.\",\n          \"options\": [\n            \"Who is your name?\",\n            \"What's your name?\",\n            \"What is your good name?\",\n            \"Your name?\"\n          ],\n          \"correct\": \"What's your name?\",\n          \"explanation\": \"Choose the natural introduction.\",\n          \"promptNative\": \"नए पड़ोसी से उनका नाम पूछिए।\"\n        },\n        {\n          \"id\": \"introductions-15-mcq\",\n          \"type\": \"mcq\",\n          \"prompt\": \"You didn't catch a name. Ask for the spelling.\",\n          \"options\": [\n            \"Tell me your spelling.\",\n            \"How do you spell that?\",\n            \"What is the spelling?\",\n            \"Spelling please?\"\n          ],\n          \"correct\": \"How do you spell that?\",\n          \"explanation\": \"Choose the natural introduction.\",\n          \"promptNative\": \"आपने नाम ठीक से नहीं सुना। स्पेलिंग पूछिए।\"\n        },\n        {\n          \"id\": \"introductions-18-mcq\",\n          \"type\": \"mcq\",\n          \"prompt\": \"Ask where someone is from.\",\n          \"options\": [\n            \"From where you are?\",\n            \"Where from you are?\",\n            \"Where are you from?\",\n            \"Where you are from?\"\n          ],\n          \"correct\": \"Where are you from?\",\n          \"explanation\": \"Choose the natural introduction.\",\n          \"promptNative\": \"किसी से पूछिए कि वे कहाँ से हैं।\"\n        },\n        {\n          \"id\": \"introductions-22-mcq\",\n          \"type\": \"mcq\",\n          \"prompt\": \"Say your home city.\",\n          \"options\": [\n            \"I am from Pune only.\",\n            \"I am Pune.\",\n            \"I'm from Pune.\",\n            \"I am belonging to Pune.\"\n          ],\n          \"correct\": \"I'm from Pune.\",\n          \"explanation\": \"Choose the natural introduction.\",\n          \"promptNative\": \"अपना शहर बताइए।\"\n        },\n        {\n          \"id\": \"introductions-25-mcq\",\n          \"type\": \"mcq\",\n          \"prompt\": \"Say where you live (your home).\",\n          \"options\": [\n            \"I stay in Delhi.\",\n            \"I live at Delhi.\",\n            \"I am staying Delhi.\",\n            \"I live in Delhi.\"\n          ],\n          \"correct\": \"I live in Delhi.\",\n          \"explanation\": \"Choose the natural introduction.\",\n          \"promptNative\": \"बताइए कि आप कहाँ रहते हैं।\"\n        },\n        {\n          \"id\": \"introductions-29-mcq\",\n          \"type\": \"mcq\",\n          \"prompt\": \"You are a teacher. Say what you do.\",\n          \"options\": [\n            \"I work like a teacher.\",\n            \"I am doing teacher.\",\n            \"I am teacher job.\",\n            \"I work as a teacher.\"\n          ],\n          \"correct\": \"I work as a teacher.\",\n          \"explanation\": \"Choose the natural introduction.\",\n          \"promptNative\": \"आप शिक्षक हैं। अपना काम बताइए।\"\n        }\n      ]\n    },\n    {\n      \"id\": \"sentences\",\n      \"title\": \"Build the sentences\",\n      \"intro\": \"Practise the grammar, then say each sentence out loud.\",\n      \"exercises\": [\n        {\n          \"id\": \"introductions-12-gap\",\n          \"type\": \"gap\",\n          \"sentence\": \"What's your ___?\",\n          \"options\": [\n            \"name\",\n            \"call\",\n            \"title\",\n            \"called\"\n          ],\n          \"correct\": \"name\",\n          \"explanation\": \"Choose the word that completes the sentence.\",\n          \"native\": \"आपका नाम क्या है?\"\n        },\n        {\n          \"id\": \"introductions-19-gap\",\n          \"type\": \"gap\",\n          \"sentence\": \"Where ___ you from?\",\n          \"options\": [\n            \"does\",\n            \"are\",\n            \"is\",\n            \"do\"\n          ],\n          \"correct\": \"are\",\n          \"explanation\": \"Choose the word that completes the sentence.\",\n          \"native\": \"आप कहाँ से हैं?\"\n        },\n        {\n          \"id\": \"introductions-26-gap\",\n          \"type\": \"gap\",\n          \"sentence\": \"I ___ in Delhi.\",\n          \"options\": [\n            \"living\",\n            \"am live\",\n            \"live\",\n            \"lives\"\n          ],\n          \"correct\": \"live\",\n          \"explanation\": \"Choose the word that completes the sentence.\",\n          \"native\": \"मैं दिल्ली में रहता/रहती हूँ।\"\n        },\n        {\n          \"id\": \"introductions-30-gap\",\n          \"type\": \"gap\",\n          \"sentence\": \"I work ___ a teacher.\",\n          \"options\": [\n            \"in\",\n            \"of\",\n            \"as\",\n            \"like\"\n          ],\n          \"correct\": \"as\",\n          \"explanation\": \"Choose the word that completes the sentence.\",\n          \"native\": \"मैं शिक्षक के रूप में काम करता/करती हूँ।\"\n        }\n      ]\n    }\n  ],\n  \"meta\": {\n    \"chapterSlug\": \"introductions\",\n    \"order\": 1,\n    \"role\": \"meet\",\n    \"title\": \"पहचानें\",\n    \"showHints\": true,\n    \"requested\": 10,\n    \"picked\": 10,\n    \"warnings\": [],\n    \"picks\": [\n      {\n        \"exerciseSlug\": \"introductions-11-mcq\",\n        \"type\": \"mcq\",\n        \"difficulty\": 1,\n        \"itemSlugs\": [\n          \"introductions-what-s-your-name\"\n        ]\n      },\n      {\n        \"exerciseSlug\": \"introductions-15-mcq\",\n        \"type\": \"mcq\",\n        \"difficulty\": 1,\n        \"itemSlugs\": [\n          \"introductions-how-do-you-spell-that\"\n        ]\n      },\n      {\n        \"exerciseSlug\": \"introductions-18-mcq\",\n        \"type\": \"mcq\",\n        \"difficulty\": 1,\n        \"itemSlugs\": [\n          \"introductions-where-are-you-from\"\n        ]\n      },\n      {\n        \"exerciseSlug\": \"introductions-22-mcq\",\n        \"type\": \"mcq\",\n        \"difficulty\": 1,\n        \"itemSlugs\": [\n          \"introductions-i-m-from-pune\"\n        ]\n      },\n      {\n        \"exerciseSlug\": \"introductions-25-mcq\",\n        \"type\": \"mcq\",\n        \"difficulty\": 1,\n        \"itemSlugs\": [\n          \"introductions-i-live-in-delhi\"\n        ]\n      },\n      {\n        \"exerciseSlug\": \"introductions-29-mcq\",\n        \"type\": \"mcq\",\n        \"difficulty\": 1,\n        \"itemSlugs\": [\n          \"introductions-i-work-as-a-teacher\"\n        ]\n      },\n      {\n        \"exerciseSlug\": \"introductions-12-gap\",\n        \"type\": \"gap\",\n        \"difficulty\": 2,\n        \"itemSlugs\": [\n          \"introductions-what-s-your-name\"\n        ]\n      },\n      {\n        \"exerciseSlug\": \"introductions-19-gap\",\n        \"type\": \"gap\",\n        \"difficulty\": 2,\n        \"itemSlugs\": [\n          \"introductions-where-are-you-from\"\n        ]\n      },\n      {\n        \"exerciseSlug\": \"introductions-26-gap\",\n        \"type\": \"gap\",\n        \"difficulty\": 2,\n        \"itemSlugs\": [\n          \"introductions-i-live-in-delhi\"\n        ]\n      },\n      {\n        \"exerciseSlug\": \"introductions-30-gap\",\n        \"type\": \"gap\",\n        \"difficulty\": 2,\n        \"itemSlugs\": [\n          \"introductions-i-work-as-a-teacher\"\n        ]\n      }\n    ]\n  }\n}"
             }
           ]
         },
@@ -638,6 +688,31 @@
                 ]
               }
             }
+          ],
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/attempts",
+                "description": "Creates a chapter attempt and returns its id and served lesson. For the Challenge, use the returned attemptId with the chapter conversation route. A locked lesson returns 403 LESSON_LOCKED."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"attemptId\": \"6b1fae0697966e0c02d2e5fa\",\n  \"lesson\": {\n    \"chapterSlug\": \"introductions\",\n    \"lessonOrder\": 4,\n    \"lang\": \"hi\",\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 4,\n      \"role\": \"challenge\",\n      \"title\": \"चुनौती\",\n      \"showHints\": true,\n      \"requested\": 6,\n      \"picked\": 6,\n      \"warnings\": [],\n      \"picks\": []\n    }\n  }\n}"
+            }
           ]
         },
         {
@@ -665,6 +740,31 @@
                   "pm.collectionVariables.set('challengeAttemptId', data.attemptId);"
                 ]
               }
+            }
+          ],
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/chapters/{{challengeChapterSlug}}/lessons/{{challengeLessonOrder}}/attempts",
+                "description": "Creates the attempt consumed by the Challenge conversation requests. Uses the dedicated challengeChapterSlug/challengeLessonOrder variables; unlock the lesson first (for example by passing its prerequisites or enabling unlockAll)."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"attemptId\": \"6b1fae0697966e0c02d2e5fa\",\n  \"lesson\": {\n    \"chapterSlug\": \"introductions\",\n    \"lessonOrder\": 4,\n    \"lang\": \"hi\",\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 4,\n      \"role\": \"challenge\",\n      \"title\": \"चुनौती\",\n      \"showHints\": true,\n      \"requested\": 6,\n      \"picked\": 6,\n      \"warnings\": [],\n      \"picks\": []\n    }\n  }\n}"
             }
           ]
         },
@@ -733,6 +833,39 @@
                   "const data = pm.response.json(); pm.collectionVariables.set('conversationId', data.conversationId); pm.test('Conversation started', function () { pm.expect(data).to.have.property('chapterSlug'); });"
                 ]
               }
+            }
+          ],
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/chapters/{{challengeChapterSlug}}/lessons/{{challengeLessonOrder}}/conversations",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"attemptId\":\"{{challengeAttemptId}}\"}"
+                },
+                "description": "For a Challenge order, starts its scripted conversation with the matching owned Challenge attempt. Uses the dedicated challengeChapterSlug/challengeLessonOrder and challengeAttemptId variables; the lesson must be unlocked."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"conversationId\": \"6b1fae0797966e0c02d2e5fb\",\n  \"attemptId\": \"6b1fae0697966e0c02d2e5fa\",\n  \"status\": \"active\",\n  \"lang\": \"hi\",\n  \"messages\": [\n    {\n      \"role\": \"ai\",\n      \"text\": \"Hello! I'm Meera. I've just moved in next door. What's your name?\",\n      \"native\": \"नमस्ते! मेरा नाम मीरा है। अभी-अभी पड़ोस वाले घर में रहना शुरू किया है। आपका नाम क्या है?\",\n      \"audioUrl\": \"/audio/9096eec1e5a3bb829219c37efb1e141e66d1527f.wav\",\n      \"turnIndex\": 0,\n      \"createdAt\": \"2026-12-14T08:51:19.028Z\"\n    }\n  ],\n  \"turnsRemaining\": 18,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 4\n}"
             }
           ]
         },
@@ -1265,7 +1398,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"reply\": \"Nice! Can you tell me more?\",\n  \"audioUrl\": null,\n  \"endConversation\": false,\n  \"turnsRemaining\": 2,\n  \"progress\": {\n    \"current\": 1,\n    \"total\": 3\n  },\n  \"hasMistake\": false,\n  \"corrected\": null,\n  \"explanation\": null,\n  \"mistakeType\": null,\n  \"correction\": null,\n  \"feedback\": null\n}"
+              "body": "{\n  \"reply\": \"Nice to meet you too, Ravi! Where are you from?\",\n  \"native\": \"रवि, आपसे भी मिलकर अच्छा लगा! आप कहाँ से हैं?\",\n  \"lang\": \"hi\",\n  \"audioUrl\": \"/audio/196efbd63436e1d01509bce4c6ec67e8d754ac70.wav\",\n  \"endConversation\": false,\n  \"turnsRemaining\": 17,\n  \"progress\": {\n    \"current\": 2,\n    \"total\": 6\n  },\n  \"hasMistake\": false,\n  \"corrected\": \"\",\n  \"explanation\": \"\",\n  \"mistakeType\": \"other\",\n  \"correction\": null,\n  \"revealHint\": false,\n  \"feedback\": null\n}"
             },
             {
               "name": "400 validation error",
@@ -1370,7 +1503,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"conversationId\": \"665f1a2b3c4d5e6f7a8b9c10\",\n  \"status\": \"completed\",\n  \"durationSec\": 30,\n  \"userTurns\": 3,\n  \"feedback\": {\n    \"userTurns\": 3,\n    \"durationSec\": 30,\n    \"mistakeCount\": 0,\n    \"corrections\": [],\n    \"targetPhrases\": {\n      \"used\": [],\n      \"missed\": []\n    }\n  }\n}"
+              "body": "{\n  \"conversationId\": \"6b1fae1097966e0c02d2e654\",\n  \"attemptId\": \"6b1fae1097966e0c02d2e653\",\n  \"status\": \"completed\",\n  \"durationSec\": 0,\n  \"userTurns\": 6,\n  \"feedback\": {\n    \"userTurns\": 6,\n    \"durationSec\": 0,\n    \"mistakeCount\": 0,\n    \"corrections\": [],\n    \"targetPhrases\": {\n      \"used\": [\n        \"Hi, I'm Ravi. Nice to meet you.\",\n        \"I'm from Pune.\",\n        \"I live in Delhi.\",\n        \"I work as a teacher.\",\n        \"Sorry, could you say that again, please?\",\n        \"Nice to meet you too.\"\n      ],\n      \"missed\": []\n    }\n  }\n}"
             },
             {
               "name": "400 validation error",
@@ -1471,7 +1604,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"conversationId\": \"665f1a2b3c4d5e6f7a8b9c10\",\n  \"lessonId\": \"665f1a2b3c4d5e6f7a8b9c0e\",\n  \"status\": \"completed\",\n  \"messages\": [],\n  \"startedAt\": \"2026-10-27T00:00:00.000Z\",\n  \"feedback\": null,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 4,\n  \"lesson\": {\n    \"title\": \"Challenge\",\n    \"chat\": {\n      \"aiRole\": \"Colleague\",\n      \"userRole\": \"Learner\",\n      \"situation\": \"Meeting a colleague\",\n      \"goal\": \"Introduce yourself\",\n      \"turns\": [\n        {\n          \"ai\": \"Hi, what's your name?\",\n          \"sentenceId\": \"t1\",\n          \"hint\": {\n            \"en\": \"Say your name\",\n            \"hi\": \"अपना नाम बताइए\",\n            \"native\": \"अपना नाम बताइए\"\n          },\n          \"repeat\": \"What's your name?\"\n        }\n      ],\n      \"closingLine\": \"Nice to meet you.\"\n    },\n    \"sentences\": [\n      {\n        \"id\": \"t1\",\n        \"text\": \"My name is Asha.\"\n      }\n    ]\n  }\n}"
+              "body": "{\n  \"conversationId\": \"6b1fae0797966e0c02d2e5fb\",\n  \"attemptId\": \"6b1fae0697966e0c02d2e5fa\",\n  \"status\": \"active\",\n  \"lang\": \"hi\",\n  \"messages\": [\n    {\n      \"role\": \"ai\",\n      \"text\": \"Hello! I'm Meera. I've just moved in next door. What's your name?\",\n      \"native\": \"नमस्ते! मेरा नाम मीरा है। अभी-अभी पड़ोस वाले घर में रहना शुरू किया है। आपका नाम क्या है?\",\n      \"audioUrl\": \"/audio/9096eec1e5a3bb829219c37efb1e141e66d1527f.wav\",\n      \"turnIndex\": 0,\n      \"createdAt\": \"2026-12-14T08:51:19.028Z\"\n    }\n  ],\n  \"startedAt\": \"2026-12-14T08:51:19.029Z\",\n  \"feedback\": null,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 4,\n  \"lesson\": {\n    \"lang\": \"hi\",\n    \"title\": \"चुनौती\",\n    \"chat\": {\n      \"aiRole\": \"Meera, a new neighbour\",\n      \"userRole\": \"Ravi, her neighbour\",\n      \"situation\": \"Meera has just moved in next door and introduces herself to Ravi.\",\n      \"goal\": \"Introduce yourself, answer basic questions and respond politely.\",\n      \"turns\": [\n        {\n          \"ai\": \"Hello! I'm Meera. I've just moved in next door. What's your name?\",\n          \"native\": \"नमस्ते! मेरा नाम मीरा है। अभी-अभी पड़ोस वाले घर में रहना शुरू किया है। आपका नाम क्या है?\",\n          \"repeatNative\": \"माफ़ कीजिए, आपका नाम क्या है?\",\n          \"sentenceId\": \"t1\",\n          \"alternatives\": [\n            \"Hello, I'm Ravi. Nice to meet you.\",\n            \"Hi, my name is Ravi. Nice to meet you.\",\n            \"I'm Ravi. Nice to meet you.\"\n          ],\n          \"hint\": {\n            \"en\": \"Tell Meera your name and say it is nice to meet her.\",\n            \"native\": \"अपना नाम बताइए और कहिए कि आपसे मिलकर अच्छा लगा।\"\n          },\n          \"repeat\": \"Sorry, what's your name?\",\n          \"knownMistakes\": [\n            {\n              \"wrong\": \"Myself Ravi.\",\n              \"explanation\": \"In English, say \\\"I'm Ravi\\\".\",\n              \"type\": \"grammar\"\n            },\n            {\n              \"wrong\": \"I am Ravi only.\",\n              \"explanation\": \"In English, say \\\"I'm Ravi\\\".\",\n              \"type\": \"word_choice\"\n            }\n          ]\n        },\n        {\n          \"ai\": \"Nice to meet you too, Ravi! Where are you from?\",\n          \"native\": \"रवि, आपसे भी मिलकर अच्छा लगा! आप कहाँ से हैं?\",\n          \"repeatNative\": \"माफ़ कीजिए, आप कहाँ से हैं?\",\n          \"sentenceId\": \"t2\",\n          \"alternatives\": [\n            \"I am from Pune.\",\n            \"I come from Pune.\"\n          ],\n          \"hint\": {\n            \"en\": \"Say that you are from Pune.\",\n            \"native\": \"बताइए कि आप पुणे से हैं।\"\n          },\n          \"repeat\": \"Sorry, where are you from?\",\n          \"knownMistakes\": [\n            {\n              \"wrong\": \"I am belonging to Pune.\",\n              \"explanation\": \"Say \\\"I'm from Pune\\\" to name your home city.\",\n              \"type\": \"grammar\"\n            },\n            {\n              \"wrong\": \"I am from Pune only.\",\n              \"explanation\": \"Say \\\"I'm from Pune\\\" without \\\"only\\\".\",\n              \"type\": \"word_choice\"\n            }\n          ]\n        },\n        {\n          \"ai\": \"Lovely. And where do you live now?\",\n          \"native\": \"अच्छा। और अब आपका घर कहाँ है?\",\n          \"repeatNative\": \"माफ़ कीजिए, अब आपका घर कहाँ है?\",\n          \"sentenceId\": \"t3\",\n          \"alternatives\": [\n            \"I'm living in Delhi.\",\n            \"I live in Delhi now.\"\n          ],\n          \"hint\": {\n            \"en\": \"Say that you live in Delhi now.\",\n            \"native\": \"बताइए कि आप अब दिल्ली में रहते हैं।\"\n          },\n          \"repeat\": \"Sorry, where do you live now?\",\n          \"knownMistakes\": [\n            {\n              \"wrong\": \"I stay in Delhi.\",\n              \"explanation\": \"Use \\\"live\\\" for your home: \\\"I live in Delhi\\\".\",\n              \"type\": \"word_choice\"\n            },\n            {\n              \"wrong\": \"I am staying in Delhi.\",\n              \"explanation\": \"Use \\\"I live in Delhi\\\" for your home.\",\n              \"type\": \"word_choice\"\n            }\n          ]\n        },\n        {\n          \"ai\": \"And what do you do, Ravi?\",\n          \"native\": \"और रवि, आपका काम क्या है?\",\n          \"repeatNative\": \"माफ़ कीजिए, आपका काम क्या है?\",\n          \"sentenceId\": \"t4\",\n          \"alternatives\": [\n            \"I'm a teacher.\",\n            \"I am a teacher.\"\n          ],\n          \"hint\": {\n            \"en\": \"Tell Meera that you are a teacher.\",\n            \"native\": \"बताइए कि आप शिक्षक हैं।\"\n          },\n          \"repeat\": \"Sorry, what do you do?\",\n          \"knownMistakes\": [\n            {\n              \"wrong\": \"I work like a teacher.\",\n              \"explanation\": \"Use \\\"as\\\" to name your job: \\\"I work as a teacher\\\".\",\n              \"type\": \"preposition\"\n            }\n          ]\n        },\n        {\n          \"ai\": \"I'm a nurse at the hospital on Park Road, just past the station.\",\n          \"native\": \"पार्क रोड पर स्टेशन से थोड़ा आगे जो अस्पताल है, वहीं नर्स के तौर पर मेरा काम है।\",\n          \"repeatNative\": \"माफ़ कीजिए, बात ठीक से सुनाई नहीं दी। आपका सवाल क्या है?\",\n          \"sentenceId\": \"t5\",\n          \"alternatives\": [\n            \"Sorry, could you repeat that, please?\",\n            \"Could you say that again, please?\",\n            \"Sorry, can you say that again, please?\"\n          ],\n          \"hint\": {\n            \"en\": \"Ask Meera politely to say that again.\",\n            \"native\": \"कहिए कि आपने बात ठीक से नहीं सुनी, कृपया दोबारा कहें।\"\n          },\n          \"repeat\": \"Sorry, I didn't catch that. What would you like to ask?\",\n          \"knownMistakes\": [\n            {\n              \"wrong\": \"Say again, please.\",\n              \"explanation\": \"Ask politely: \\\"Could you say that again, please?\\\"\",\n              \"type\": \"grammar\"\n            },\n            {\n              \"wrong\": \"Please say once more.\",\n              \"explanation\": \"Ask politely: \\\"Could you say that again, please?\\\"\",\n              \"type\": \"word_choice\"\n            }\n          ]\n        },\n        {\n          \"ai\": \"I said I'm a nurse at the hospital. Well, it was lovely to meet you!\",\n          \"native\": \"मैंने कहा कि अस्पताल में नर्स के तौर पर मेरा काम है। खैर, आपसे मिलकर बहुत अच्छा लगा!\",\n          \"repeatNative\": \"आपसे मिलकर बहुत अच्छा लगा। आपका जवाब क्या होगा?\",\n          \"sentenceId\": \"t6\",\n          \"alternatives\": [\n            \"Nice to meet you too, Meera.\",\n            \"It was lovely to meet you too.\"\n          ],\n          \"hint\": {\n            \"en\": \"Say politely that it was nice to meet Meera too.\",\n            \"native\": \"विनम्रता से कहिए कि आपसे भी मिलकर अच्छा लगा।\"\n          },\n          \"repeat\": \"It was lovely to meet you. What would you say back?\",\n          \"knownMistakes\": [\n            {\n              \"wrong\": \"Same to you.\",\n              \"explanation\": \"Say \\\"Nice to meet you too\\\" here.\",\n              \"type\": \"word_choice\"\n            },\n            {\n              \"wrong\": \"Me also.\",\n              \"explanation\": \"Say \\\"Nice to meet you too\\\" here.\",\n              \"type\": \"grammar\"\n            }\n          ]\n        }\n      ],\n      \"closingLine\": \"See you around, Ravi!\",\n      \"closingNative\": \"फिर मिलेंगे, रवि!\"\n    },\n    \"sentences\": [\n      {\n        \"id\": \"t1\",\n        \"text\": \"Hi, I'm Ravi. Nice to meet you.\"\n      },\n      {\n        \"id\": \"t2\",\n        \"text\": \"I'm from Pune.\"\n      },\n      {\n        \"id\": \"t3\",\n        \"text\": \"I live in Delhi.\"\n      },\n      {\n        \"id\": \"t4\",\n        \"text\": \"I work as a teacher.\"\n      },\n      {\n        \"id\": \"t5\",\n        \"text\": \"Sorry, could you say that again, please?\"\n      },\n      {\n        \"id\": \"t6\",\n        \"text\": \"Nice to meet you too.\"\n      }\n    ],\n    \"turnCount\": 6,\n    \"scoringRule\": \"first_attempt\"\n  }\n}"
             },
             {
               "name": "400 validation error",
@@ -1704,7 +1837,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"attemptId\": \"665f1a2b3c4d5e6f7a8b9c11\",\n  \"lessonId\": null,\n  \"startedAt\": \"2026-10-27T00:00:00.000Z\",\n  \"completedAt\": null,\n  \"bestStreak\": 0,\n  \"results\": [],\n  \"mistakes\": [],\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  }\n}"
+              "body": "{\n  \"attemptId\": \"665f1a2b3c4d5e6f7a8b9c11\",\n  \"startedAt\": \"2026-10-27T00:00:00.000Z\",\n  \"completedAt\": null,\n  \"bestStreak\": 0,\n  \"results\": [],\n  \"mistakes\": [],\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  },\n  \"lang\": \"hi\"\n}"
             },
             {
               "name": "400 validation error",
@@ -1722,7 +1855,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  },\n  \"lessonId\": null,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  },\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  },\n  \"lang\": \"hi\"\n}"
             },
             {
               "name": "401 unauthorized",
@@ -1740,7 +1873,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  },\n  \"lessonId\": null,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  },\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  },\n  \"lang\": \"hi\"\n}"
             },
             {
               "name": "404 not found",
@@ -1758,7 +1891,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  },\n  \"lessonId\": null,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  },\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  },\n  \"lang\": \"hi\"\n}"
             }
           ]
         },
@@ -1805,7 +1938,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"attemptId\": \"665f1a2b3c4d5e6f7a8b9c11\",\n  \"lessonId\": null,\n  \"startedAt\": \"2026-10-27T00:00:00.000Z\",\n  \"completedAt\": null,\n  \"bestStreak\": 0,\n  \"results\": [],\n  \"mistakes\": [],\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  }\n}"
+              "body": "{\n  \"attemptId\": \"665f1a2b3c4d5e6f7a8b9c11\",\n  \"startedAt\": \"2026-10-27T00:00:00.000Z\",\n  \"completedAt\": null,\n  \"bestStreak\": 0,\n  \"results\": [],\n  \"mistakes\": [],\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  },\n  \"lang\": \"hi\"\n}"
             },
             {
               "name": "400 validation error",
@@ -1823,7 +1956,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  },\n  \"lessonId\": null,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  },\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  },\n  \"lang\": \"hi\"\n}"
             },
             {
               "name": "401 unauthorized",
@@ -1841,7 +1974,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  },\n  \"lessonId\": null,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  },\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  },\n  \"lang\": \"hi\"\n}"
             },
             {
               "name": "404 not found",
@@ -1859,7 +1992,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  },\n  \"lessonId\": null,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  },\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  },\n  \"lang\": \"hi\"\n}"
             }
           ]
         }
@@ -2365,6 +2498,31 @@
                 ]
               }
             }
+          ],
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/chapters/{{challengeChapterSlug}}/lessons/{{challengeLessonOrder}}/attempts",
+                "description": "Creates the attempt consumed by the following Challenge requests. This dedicated Challenge lesson is unlocked by the preceding PATCH request."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"attemptId\": \"6b1fae0697966e0c02d2e5fa\",\n  \"lesson\": {\n    \"chapterSlug\": \"introductions\",\n    \"lessonOrder\": 4,\n    \"lang\": \"hi\",\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 4,\n      \"role\": \"challenge\",\n      \"title\": \"चुनौती\",\n      \"showHints\": true,\n      \"requested\": 6,\n      \"picked\": 6,\n      \"warnings\": [],\n      \"picks\": []\n    }\n  }\n}"
+            }
           ]
         },
         {
@@ -2399,6 +2557,39 @@
                 ]
               }
             }
+          ],
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/chapters/{{challengeChapterSlug}}/lessons/{{challengeLessonOrder}}/conversations",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"attemptId\":\"{{challengeAttemptId}}\"}"
+                },
+                "description": "For a Challenge order, starts its scripted conversation with an owned chapter Challenge attempt. Returns conversationId and chapter binding. A locked lesson returns 403 LESSON_LOCKED."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"conversationId\": \"6b1fae0797966e0c02d2e5fb\",\n  \"attemptId\": \"6b1fae0697966e0c02d2e5fa\",\n  \"status\": \"active\",\n  \"lang\": \"hi\",\n  \"messages\": [\n    {\n      \"role\": \"ai\",\n      \"text\": \"Hello! I'm Meera. I've just moved in next door. What's your name?\",\n      \"native\": \"नमस्ते! मेरा नाम मीरा है। अभी-अभी पड़ोस वाले घर में रहना शुरू किया है। आपका नाम क्या है?\",\n      \"audioUrl\": \"/audio/9096eec1e5a3bb829219c37efb1e141e66d1527f.wav\",\n      \"turnIndex\": 0,\n      \"createdAt\": \"2026-12-14T08:51:19.028Z\"\n    }\n  ],\n  \"turnsRemaining\": 18,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 4\n}"
+            }
           ]
         },
         {
@@ -2428,7 +2619,31 @@
               }
             }
           ],
-          "response": []
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/conversations/{{conversationId}}",
+                "description": "Returns an owned Chapter Challenge with its messages, chapter binding and localized lesson script. Uses x-user-id."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"conversationId\": \"6b1fae0797966e0c02d2e5fb\",\n  \"attemptId\": \"6b1fae0697966e0c02d2e5fa\",\n  \"status\": \"active\",\n  \"lang\": \"hi\",\n  \"messages\": [\n    {\n      \"role\": \"ai\",\n      \"text\": \"Hello! I'm Meera. I've just moved in next door. What's your name?\",\n      \"native\": \"नमस्ते! मेरा नाम मीरा है। अभी-अभी पड़ोस वाले घर में रहना शुरू किया है। आपका नाम क्या है?\",\n      \"audioUrl\": \"/audio/9096eec1e5a3bb829219c37efb1e141e66d1527f.wav\",\n      \"turnIndex\": 0,\n      \"createdAt\": \"2026-12-14T08:51:19.028Z\"\n    }\n  ],\n  \"startedAt\": \"2026-12-14T08:51:19.029Z\",\n  \"feedback\": null,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 4,\n  \"lesson\": {\n    \"lang\": \"hi\",\n    \"title\": \"चुनौती\",\n    \"chat\": {\n      \"aiRole\": \"Meera, a new neighbour\",\n      \"userRole\": \"Ravi, her neighbour\",\n      \"situation\": \"Meera has just moved in next door and introduces herself to Ravi.\",\n      \"goal\": \"Introduce yourself, answer basic questions and respond politely.\",\n      \"turns\": [\n        {\n          \"ai\": \"Hello! I'm Meera. I've just moved in next door. What's your name?\",\n          \"native\": \"नमस्ते! मेरा नाम मीरा है। अभी-अभी पड़ोस वाले घर में रहना शुरू किया है। आपका नाम क्या है?\",\n          \"repeatNative\": \"माफ़ कीजिए, आपका नाम क्या है?\",\n          \"sentenceId\": \"t1\",\n          \"alternatives\": [\n            \"Hello, I'm Ravi. Nice to meet you.\",\n            \"Hi, my name is Ravi. Nice to meet you.\",\n            \"I'm Ravi. Nice to meet you.\"\n          ],\n          \"hint\": {\n            \"en\": \"Tell Meera your name and say it is nice to meet her.\",\n            \"native\": \"अपना नाम बताइए और कहिए कि आपसे मिलकर अच्छा लगा।\"\n          },\n          \"repeat\": \"Sorry, what's your name?\",\n          \"knownMistakes\": [\n            {\n              \"wrong\": \"Myself Ravi.\",\n              \"explanation\": \"In English, say \\\"I'm Ravi\\\".\",\n              \"type\": \"grammar\"\n            },\n            {\n              \"wrong\": \"I am Ravi only.\",\n              \"explanation\": \"In English, say \\\"I'm Ravi\\\".\",\n              \"type\": \"word_choice\"\n            }\n          ]\n        },\n        {\n          \"ai\": \"Nice to meet you too, Ravi! Where are you from?\",\n          \"native\": \"रवि, आपसे भी मिलकर अच्छा लगा! आप कहाँ से हैं?\",\n          \"repeatNative\": \"माफ़ कीजिए, आप कहाँ से हैं?\",\n          \"sentenceId\": \"t2\",\n          \"alternatives\": [\n            \"I am from Pune.\",\n            \"I come from Pune.\"\n          ],\n          \"hint\": {\n            \"en\": \"Say that you are from Pune.\",\n            \"native\": \"बताइए कि आप पुणे से हैं।\"\n          },\n          \"repeat\": \"Sorry, where are you from?\",\n          \"knownMistakes\": [\n            {\n              \"wrong\": \"I am belonging to Pune.\",\n              \"explanation\": \"Say \\\"I'm from Pune\\\" to name your home city.\",\n              \"type\": \"grammar\"\n            },\n            {\n              \"wrong\": \"I am from Pune only.\",\n              \"explanation\": \"Say \\\"I'm from Pune\\\" without \\\"only\\\".\",\n              \"type\": \"word_choice\"\n            }\n          ]\n        },\n        {\n          \"ai\": \"Lovely. And where do you live now?\",\n          \"native\": \"अच्छा। और अब आपका घर कहाँ है?\",\n          \"repeatNative\": \"माफ़ कीजिए, अब आपका घर कहाँ है?\",\n          \"sentenceId\": \"t3\",\n          \"alternatives\": [\n            \"I'm living in Delhi.\",\n            \"I live in Delhi now.\"\n          ],\n          \"hint\": {\n            \"en\": \"Say that you live in Delhi now.\",\n            \"native\": \"बताइए कि आप अब दिल्ली में रहते हैं।\"\n          },\n          \"repeat\": \"Sorry, where do you live now?\",\n          \"knownMistakes\": [\n            {\n              \"wrong\": \"I stay in Delhi.\",\n              \"explanation\": \"Use \\\"live\\\" for your home: \\\"I live in Delhi\\\".\",\n              \"type\": \"word_choice\"\n            },\n            {\n              \"wrong\": \"I am staying in Delhi.\",\n              \"explanation\": \"Use \\\"I live in Delhi\\\" for your home.\",\n              \"type\": \"word_choice\"\n            }\n          ]\n        },\n        {\n          \"ai\": \"And what do you do, Ravi?\",\n          \"native\": \"और रवि, आपका काम क्या है?\",\n          \"repeatNative\": \"माफ़ कीजिए, आपका काम क्या है?\",\n          \"sentenceId\": \"t4\",\n          \"alternatives\": [\n            \"I'm a teacher.\",\n            \"I am a teacher.\"\n          ],\n          \"hint\": {\n            \"en\": \"Tell Meera that you are a teacher.\",\n            \"native\": \"बताइए कि आप शिक्षक हैं।\"\n          },\n          \"repeat\": \"Sorry, what do you do?\",\n          \"knownMistakes\": [\n            {\n              \"wrong\": \"I work like a teacher.\",\n              \"explanation\": \"Use \\\"as\\\" to name your job: \\\"I work as a teacher\\\".\",\n              \"type\": \"preposition\"\n            }\n          ]\n        },\n        {\n          \"ai\": \"I'm a nurse at the hospital on Park Road, just past the station.\",\n          \"native\": \"पार्क रोड पर स्टेशन से थोड़ा आगे जो अस्पताल है, वहीं नर्स के तौर पर मेरा काम है।\",\n          \"repeatNative\": \"माफ़ कीजिए, बात ठीक से सुनाई नहीं दी। आपका सवाल क्या है?\",\n          \"sentenceId\": \"t5\",\n          \"alternatives\": [\n            \"Sorry, could you repeat that, please?\",\n            \"Could you say that again, please?\",\n            \"Sorry, can you say that again, please?\"\n          ],\n          \"hint\": {\n            \"en\": \"Ask Meera politely to say that again.\",\n            \"native\": \"कहिए कि आपने बात ठीक से नहीं सुनी, कृपया दोबारा कहें।\"\n          },\n          \"repeat\": \"Sorry, I didn't catch that. What would you like to ask?\",\n          \"knownMistakes\": [\n            {\n              \"wrong\": \"Say again, please.\",\n              \"explanation\": \"Ask politely: \\\"Could you say that again, please?\\\"\",\n              \"type\": \"grammar\"\n            },\n            {\n              \"wrong\": \"Please say once more.\",\n              \"explanation\": \"Ask politely: \\\"Could you say that again, please?\\\"\",\n              \"type\": \"word_choice\"\n            }\n          ]\n        },\n        {\n          \"ai\": \"I said I'm a nurse at the hospital. Well, it was lovely to meet you!\",\n          \"native\": \"मैंने कहा कि अस्पताल में नर्स के तौर पर मेरा काम है। खैर, आपसे मिलकर बहुत अच्छा लगा!\",\n          \"repeatNative\": \"आपसे मिलकर बहुत अच्छा लगा। आपका जवाब क्या होगा?\",\n          \"sentenceId\": \"t6\",\n          \"alternatives\": [\n            \"Nice to meet you too, Meera.\",\n            \"It was lovely to meet you too.\"\n          ],\n          \"hint\": {\n            \"en\": \"Say politely that it was nice to meet Meera too.\",\n            \"native\": \"विनम्रता से कहिए कि आपसे भी मिलकर अच्छा लगा।\"\n          },\n          \"repeat\": \"It was lovely to meet you. What would you say back?\",\n          \"knownMistakes\": [\n            {\n              \"wrong\": \"Same to you.\",\n              \"explanation\": \"Say \\\"Nice to meet you too\\\" here.\",\n              \"type\": \"word_choice\"\n            },\n            {\n              \"wrong\": \"Me also.\",\n              \"explanation\": \"Say \\\"Nice to meet you too\\\" here.\",\n              \"type\": \"grammar\"\n            }\n          ]\n        }\n      ],\n      \"closingLine\": \"See you around, Ravi!\",\n      \"closingNative\": \"फिर मिलेंगे, रवि!\"\n    },\n    \"sentences\": [\n      {\n        \"id\": \"t1\",\n        \"text\": \"Hi, I'm Ravi. Nice to meet you.\"\n      },\n      {\n        \"id\": \"t2\",\n        \"text\": \"I'm from Pune.\"\n      },\n      {\n        \"id\": \"t3\",\n        \"text\": \"I live in Delhi.\"\n      },\n      {\n        \"id\": \"t4\",\n        \"text\": \"I work as a teacher.\"\n      },\n      {\n        \"id\": \"t5\",\n        \"text\": \"Sorry, could you say that again, please?\"\n      },\n      {\n        \"id\": \"t6\",\n        \"text\": \"Nice to meet you too.\"\n      }\n    ],\n    \"turnCount\": 6,\n    \"scoringRule\": \"first_attempt\"\n  }\n}"
+            }
+          ]
         },
         {
           "name": "POST /api/conversations/:id/turns - send typed turn",
@@ -2469,7 +2684,44 @@
               }
             }
           ],
-          "response": []
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/conversations/{{conversationId}}/turns",
+                "description": "Sends a typed answer to an owned scripted Chapter Challenge. Uses x-user-id. Text is trimmed and must contain 1 to 500 characters. The reply may use the configured TTS provider.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"text\": \"{{challengeAnswer}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"reply\": \"Nice to meet you too, Ravi! Where are you from?\",\n  \"native\": \"रवि, आपसे भी मिलकर अच्छा लगा! आप कहाँ से हैं?\",\n  \"lang\": \"hi\",\n  \"audioUrl\": \"/audio/196efbd63436e1d01509bce4c6ec67e8d754ac70.wav\",\n  \"endConversation\": false,\n  \"turnsRemaining\": 17,\n  \"progress\": {\n    \"current\": 2,\n    \"total\": 6\n  },\n  \"hasMistake\": false,\n  \"corrected\": \"\",\n  \"explanation\": \"\",\n  \"mistakeType\": \"other\",\n  \"correction\": null,\n  \"revealHint\": false,\n  \"feedback\": null\n}"
+            }
+          ]
         },
         {
           "name": "POST /api/conversations/:id/end - finish conversation",
@@ -2501,7 +2753,35 @@
               }
             }
           ],
-          "response": []
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/conversations/{{conversationId}}/end",
+                "description": "Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Path id is required. No body."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"conversationId\": \"6b1fae1097966e0c02d2e654\",\n  \"attemptId\": \"6b1fae1097966e0c02d2e653\",\n  \"status\": \"completed\",\n  \"durationSec\": 0,\n  \"userTurns\": 6,\n  \"feedback\": {\n    \"userTurns\": 6,\n    \"durationSec\": 0,\n    \"mistakeCount\": 0,\n    \"corrections\": [],\n    \"targetPhrases\": {\n      \"used\": [\n        \"Hi, I'm Ravi. Nice to meet you.\",\n        \"I'm from Pune.\",\n        \"I live in Delhi.\",\n        \"I work as a teacher.\",\n        \"Sorry, could you say that again, please?\",\n        \"Nice to meet you too.\"\n      ],\n      \"missed\": []\n    }\n  }\n}"
+            }
+          ]
         },
         {
           "name": "POST /chapters/:slug/lessons/:order/progress - save Challenge",
@@ -2566,6 +2846,31 @@
           "response": []
         }
       ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if ((pm.response.headers.get('Content-Type') || '').includes('application/json')) {",
+          "  const body = pm.response.json();",
+          "  const chapterResponse = pm.request.url.toString().includes('/chapters/') || pm.request.url.toString().includes('/conversations/') || Boolean(body.chapterSlug);",
+          "  pm.test('Neutral translation and chapter identity contract', function () {",
+          "    function walk(value) {",
+          "      if (!value || typeof value !== 'object') return;",
+          "      Object.keys(value).forEach(function (key) {",
+          "        pm.expect(['hi', 'promptHi']).not.to.include(key);",
+          "        if (chapterResponse) pm.expect(key).not.to.eql('lessonId');",
+          "        walk(value[key]);",
+          "      });",
+          "    }",
+          "    walk(body);",
+          "  });",
+          "}"
+        ]
+      }
     }
   ]
 }

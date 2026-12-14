@@ -190,11 +190,11 @@ async function run() {
     );
     const challenge = (await post('/chapters/cafe/lessons/4/attempts', 201)) as {
       attemptId: string;
-      lesson: { lessonId: string };
+      lesson: { chapterSlug: string; lessonOrder: number };
     };
     const conversation = await Conversation.create({
       userId: id,
-      lessonId: challenge.lesson.lessonId,
+      lessonId: (await Chapter.findOne({ slug: challenge.lesson.chapterSlug }))!._id,
       attemptId: challenge.attemptId,
       chapterSlug: 'cafe',
       lessonOrder: 4,

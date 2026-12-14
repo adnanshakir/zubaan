@@ -3,8 +3,8 @@ import type { MistakeType } from '../utils/text.js';
 export interface Sentence {
   id: string; // 's1', 's2', ...
   text: string;
-  hi: string; // Hindi meaning
-  meaning: string; // Hindi meaning
+  native: string; // Native-language meaning
+  meaning: string; // Native-language meaning
   tip: string; // how to say it / grammar note
   chunks: readonly string[]; // chunks.join(' ') must equal text
 }
@@ -14,7 +14,7 @@ export interface McqExercise {
   type: 'mcq';
   mistakeType?: MistakeKind;
   prompt: string;
-  promptHi?: string;
+  promptNative?: string;
   options: readonly string[]; // the app shuffles them
   correct: string; // must be one of options
   explanation: string;
@@ -25,7 +25,7 @@ export interface GapExercise {
   type: 'gap';
   mistakeType?: MistakeKind;
   sentence: string; // contains ___
-  hi: string;
+  native: string;
   options: readonly string[];
   correct: string;
   explanation: string;
@@ -45,14 +45,15 @@ export interface MatchPairsExercise {
   id: string;
   type: 'match_pairs';
   prompt: string;
-  pairs: readonly { en: string; hi: string }[]; // 3 to 6 pairs
+  promptNative: string;
+  pairs: readonly { en: string; native: string }[]; // 3 to 6 pairs
 }
 
 export interface OrderWordsExercise {
   id: string;
   type: 'order_words';
   mistakeType?: MistakeKind;
-  promptHi: string; // the Hindi sentence to build in English
+  promptNative: string; // the native-language sentence to build in English
   answer: string; // tiles = answer.split(' '), punctuation stays on its word
   extraWords?: readonly string[]; // wrong tiles mixed in
   explanation: string;
@@ -68,7 +69,7 @@ export interface TypeGapExercise {
   id: string;
   type: 'type_gap';
   sentence: string;
-  hi: string;
+  native: string;
   accept: readonly string[];
   explanation: string;
   mistakeType?: MistakeKind;
@@ -86,7 +87,7 @@ export interface ReplySpeakExercise {
   id: string;
   type: 'reply_speak';
   ai: string;
-  hint: { en: string; hi: string; native: string };
+  hint: { en: string; native: string };
   accept: readonly string[];
   explanation: string;
 }
@@ -119,10 +120,12 @@ export interface KnownMistake {
 }
 
 export interface ChatTurn {
+  native: string;
+  repeatNative: string;
   ai: string; // what the AI says before the learner answers
   sentenceId: string; // the sentence the learner should say
   alternatives?: readonly string[]; // other accepted answers (count as exact)
-  hint: { en: string; hi: string; native: string }; // always visible; the sentence is behind a tap
+  hint: { en: string; native: string }; // always visible; the sentence is behind a tap
   repeat: string; // AI re-asks in character after an unrelated answer
   knownMistakes?: readonly KnownMistake[]; // beat the automatic explanation
   free?: boolean; // "say it your own way"
@@ -135,6 +138,7 @@ export interface Chat {
   goal: string;
   turns: readonly ChatTurn[];
   closingLine: string;
+  closingNative: string;
 }
 
 export interface Correction {

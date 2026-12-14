@@ -1,3 +1,4 @@
+import { contractCapture } from './contractResponses.js';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import mongoose from 'mongoose';
@@ -71,6 +72,8 @@ assert.deepEqual(
   [0, 1, 2],
 );
 
+const capture = contractCapture('review');
+
 async function run() {
   await mongoose.connect(env.MONGODB_URI, {
     serverSelectionTimeoutMS: 5000,
@@ -111,7 +114,7 @@ async function run() {
       commands = null;
       return {
         status: response.status,
-        body: (await response.json()) as Record<string, unknown>,
+        body: capture.record(path, (await response.json()) as Record<string, unknown>),
         count,
         operations,
       };
@@ -271,11 +274,13 @@ async function run() {
     await mongoose.disconnect();
   }
 }
-run().catch((error: unknown) => {
-  console.error(
-    error instanceof assert.AssertionError
-      ? error.message
-      : 'Review check failed; check database and seed content.',
-  );
-  process.exitCode = 1;
-});
+run()
+  .then(() => capture.finish())
+  .catch((error: unknown) => {
+    console.error(
+      error instanceof assert.AssertionError
+        ? error.message
+        : 'Review check failed; check database and seed content.',
+    );
+    process.exitCode = 1;
+  });

@@ -20,10 +20,13 @@ import type { Correction } from '../types/learning.js';
 import { assertChapterLessonUnlocked, type ChapterUser } from './chapterService.js';
 import { buildChallenge } from '../content/chapters/build.js';
 import type { Chat, Sentence } from '../types/learning.js';
+import { chapterSources } from '../content/chapters/index.js';
+import { publicChapterSnapshot } from '../utils/api-contract.js';
 
 type ConversationMessage = {
   role: 'user' | 'ai';
   text: string;
+  native?: string | null;
   audioUrl?: string | null;
   correction?: Correction | null;
   turnIndex: number;
@@ -34,10 +37,12 @@ type ConversationMessage = {
 
 type ConversationUser = Pick<UserDocument, 'nativeLanguage'> & { _id: Types.ObjectId };
 
-function toConversationMessage(message: ConversationMessage) {
+function toConversationMessage(message: ConversationMessage, chat: Chat) {
   return {
     role: message.role,
     text: message.text,
+    native:
+      message.role === 'ai' ? (message.native ?? translatedLine(chat, message.text)) : undefined,
     audioUrl: message.audioUrl ?? null,
     correction: message.role === 'user' ? (message.correction ?? null) : undefined,
     turnIndex: message.turnIndex,
@@ -78,13 +83,21 @@ export async function startChapterChallengeConversation(
     lessonOrder: order,
   });
   const served = attempt?.chapterLesson as
-    | { lessonId?: string; meta?: { chapterSlug?: string; order?: number; role?: string } }
+    | {
+        lessonId?: string;
+        chapterSlug?: string;
+        lessonOrder?: number;
+        meta?: { chapterSlug?: string; order?: number; role?: string };
+      }
     | undefined;
   if (
     !attempt ||
     attempt.completedAt ||
     !attempt.lessonId ||
-    served?.lessonId !== attempt.lessonId.toString() ||
+    (served?.lessonId
+      ? served.lessonId !== attempt.lessonId.toString()
+      : served?.chapterSlug !== slug || served.lessonOrder !== order) ||
+    !served ||
     served.meta?.chapterSlug !== slug ||
     served.meta.order !== order ||
     served.meta.role !== 'challenge'
@@ -101,14 +114,58 @@ export async function startChapterChallengeConversation(
     throw new ApiError(400, 'Challenge attempt has no valid script snapshot');
   if (await Conversation.exists({ attemptId: attempt._id }))
     throw new ApiError(409, 'Challenge attempt already has a conversation');
-  return createChapterConversation(userId, attempt.lessonId, script, attemptId, slug, order);
+  return createChapterConversation(
+    userId,
+    attempt.lessonId,
+    translatedScript(script, slug),
+    attemptId,
+    slug,
+    order,
+  );
 }
 
 type ConversationScript = {
+  lang: string;
   title: string;
   chat: Chat;
   sentences: readonly Pick<Sentence, 'id' | 'text'>[];
 };
+
+function translatedLine(chat: Chat, text: string): string {
+  if (text === chat.closingLine) return chat.closingNative;
+  for (const turn of chat.turns) {
+    if (text === turn.ai) return turn.native;
+    if (text === turn.repeat) return turn.repeatNative;
+  }
+  throw new ApiError(500, 'AI line has no translation', 'INVALID_CHAPTER_CONTENT');
+}
+
+function translatedScript(saved: ConversationScript, slug: string): ConversationScript {
+  const script = publicChapterSnapshot(saved) as ConversationScript;
+  if (
+    script.chat.closingNative &&
+    script.chat.turns.every((turn) => turn.native && turn.repeatNative)
+  )
+    return { ...script, lang: script.lang ?? 'hi' };
+  // Enrich pre-contract snapshots by exact English text; never replace their played script.
+  const source = chapterSources.find(({ chapter }) => chapter.slug === slug);
+  if (!source)
+    throw new ApiError(500, 'Challenge translation is missing', 'INVALID_CHAPTER_CONTENT');
+  const current = buildChallenge(source.chapter, source.translations.hi!.chapter).chat;
+  return {
+    ...script,
+    lang: script.lang ?? 'hi',
+    chat: {
+      ...script.chat,
+      closingNative: script.chat.closingNative ?? translatedLine(current, script.chat.closingLine),
+      turns: script.chat.turns.map((turn) => ({
+        ...turn,
+        native: turn.native ?? translatedLine(current, turn.ai),
+        repeatNative: turn.repeatNative ?? translatedLine(current, turn.repeat),
+      })),
+    },
+  };
+}
 type ChallengeSnapshot = ConversationScript & {
   turnCount: number;
   scoringRule: 'first_attempt';
@@ -116,10 +173,11 @@ type ChallengeSnapshot = ConversationScript & {
 
 function savedPlayedScript(conversation: {
   playedScript?: unknown;
+  chapterSlug?: string | null;
 }): ConversationScript | undefined {
   const script = conversation.playedScript as ConversationScript | undefined;
   return script?.title && script.chat?.turns?.length && Array.isArray(script.sentences)
-    ? script
+    ? translatedScript(script, conversation.chapterSlug!)
     : undefined;
 }
 
@@ -138,6 +196,7 @@ async function getChapterScript(
   if (!translation)
     throw new ApiError(404, 'Chapter content translation not found', 'TRANSLATION_NOT_FOUND');
   return {
+    lang,
     title: translation.data.lessons[String(order)]?.title ?? chapter.title,
     ...buildChallenge(chapter, translation.data),
   };
@@ -167,6 +226,7 @@ async function createChapterConversation(
       {
         role: 'ai',
         text: opening.ai,
+        native: opening.native,
         audioUrl: openingAudioUrl,
         turnIndex: 0,
       },
@@ -178,7 +238,8 @@ async function createChapterConversation(
     conversationId: conversation._id.toString(),
     attemptId: conversation.attemptId?.toString() ?? null,
     status: conversation.status,
-    messages: conversation.messages.map(toConversationMessage),
+    lang: lesson.lang,
+    messages: conversation.messages.map((message) => toConversationMessage(message, lesson.chat)),
     turnsRemaining: lesson.chat.turns.length * 3,
     chapterSlug,
     lessonOrder,
@@ -265,6 +326,11 @@ export async function takeConversationTurn(
         }
       : null;
   const aiAudioUrl = await synthesizeConversationAudio(step.reply);
+  const native = step.finished
+    ? chat.closingNative
+    : step.state.turnIndex === scriptState.turnIndex
+      ? chat.turns[scriptState.turnIndex].repeatNative
+      : chat.turns[step.state.turnIndex].native;
   const now = new Date();
   const messages = [
     {
@@ -279,6 +345,7 @@ export async function takeConversationTurn(
     {
       role: 'ai' as const,
       text: step.reply,
+      native,
       audioUrl: aiAudioUrl,
       turnIndex: step.finished ? chat.turns.length - 1 : step.state.turnIndex,
       revealHint: step.revealHint,
@@ -336,6 +403,8 @@ export async function takeConversationTurn(
   }
   return {
     reply: step.reply,
+    native,
+    lang: lesson.lang,
     audioUrl: aiAudioUrl,
     endConversation: step.finished,
     turnsRemaining,
@@ -405,10 +474,10 @@ export async function getConversation(user: ConversationUser, conversationId: st
 
   return {
     conversationId: conversation._id.toString(),
-    lessonId: conversation.lessonId.toString(),
     attemptId: conversation.attemptId?.toString() ?? null,
     status: conversation.status,
-    messages: conversation.messages.map(toConversationMessage),
+    lang: lesson.lang,
+    messages: conversation.messages.map((message) => toConversationMessage(message, lesson.chat)),
     startedAt: conversation.startedAt,
     endedAt: conversation.endedAt,
     durationSec: conversation.durationSec,

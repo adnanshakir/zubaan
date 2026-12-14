@@ -98,8 +98,7 @@ export const chapterDialogueSchema = z
     }
   });
 
-// Only native-language fields are removed from the existing exercise payloads.
-// buildExercise restores their legacy names (including hi) for the current renderer.
+// Translations are kept outside neutral exercise content.
 export const exerciseContentSchemas = {
   match_pairs: z.strictObject({
     prompt: text,
@@ -221,8 +220,8 @@ export const itemSchema = z.object({
 export const itemTranslationSchema = z.object({ item: reference, lang: z.enum(languages), text });
 
 export const exerciseTranslationDataSchema = z.strictObject({
-  promptHi: text.optional(),
-  hi: text.optional(),
+  promptNative: text.optional(),
+  native: text.optional(),
   hint: text.optional(),
   explanation: text.optional(),
   // Keyed by English text, so translations cannot silently drift when pairs are reordered.
@@ -299,7 +298,10 @@ export const chapterTranslationDataSchema = z.strictObject({
   title: text,
   canDo: text,
   lessons: z.record(z.string().regex(/^[1-9]\d*$/), z.strictObject({ title: text })),
-  turns: z.record(contentSlugSchema, z.strictObject({ hint: text })).optional(),
+  closingLine: text.optional(),
+  turns: z
+    .record(contentSlugSchema, z.strictObject({ hint: text, ai: text, repeat: text }))
+    .optional(),
 });
 export const chapterTranslationSchema = z.object({
   chapterId: reference,
