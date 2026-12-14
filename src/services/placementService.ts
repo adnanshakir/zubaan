@@ -15,7 +15,7 @@ import {
   type PlacementAnswer,
   type PlacementLevel,
 } from '../utils/placement.js';
-import { resolveLang } from './lessonBuilder.js';
+import { resolveLang } from './contentLanguage.js';
 import type {
   PlacementLevelInput,
   PlacementResultInput,

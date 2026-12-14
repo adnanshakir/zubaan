@@ -6,8 +6,16 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "chapterSlug", "value": "cafe", "type": "string" },
-    { "key": "chapterLessonOrder", "value": "2", "type": "string" },
+    {
+      "key": "chapterSlug",
+      "value": "cafe",
+      "type": "string"
+    },
+    {
+      "key": "chapterLessonOrder",
+      "value": "2",
+      "type": "string"
+    },
     {
       "key": "baseUrl",
       "value": "http://localhost:5000/api",
@@ -19,17 +27,7 @@
       "type": "string"
     },
     {
-      "key": "lessonId",
-      "value": "",
-      "type": "string"
-    },
-    {
       "key": "exerciseId",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "sentenceExerciseId",
       "value": "",
       "type": "string"
     },
@@ -42,6 +40,16 @@
       "key": "conversationId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "placementAnswers",
+      "value": "[]",
+      "type": "string"
+    },
+    {
+      "key": "challengeAnswer",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -52,27 +60,53 @@
           "name": "GET /review - due items",
           "request": {
             "method": "GET",
-            "header": [{ "key": "x-user-id", "value": "{{userId}}" }],
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}"
+              }
+            ],
             "url": "{{baseUrl}}/review",
             "description": "Returns due count and up to ten weak or fading learner items."
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-            "pm.test('Review availability returned', function () { pm.expect(pm.response.json()).to.have.property('available'); });"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Review availability returned', function () { pm.expect(pm.response.json()).to.have.property('available'); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "POST /review/attempts - start review",
           "request": {
             "method": "POST",
-            "header": [{ "key": "x-user-id", "value": "{{userId}}" }],
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}"
+              }
+            ],
             "url": "{{baseUrl}}/review/attempts",
             "description": "Creates a Review attempt and returns its generated lesson and exercise snapshot; returns 409 when nothing is due."
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Review attempt response', function () { pm.expect([201, 409]).to.include(pm.response.code); });",
-            "if (pm.response.code === 201) pm.collectionVariables.set('attemptId', pm.response.json().attemptId);"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Review attempt response', function () { pm.expect([201, 409]).to.include(pm.response.code); });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('attemptId', pm.response.json().attemptId);"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -83,82 +117,185 @@
           "name": "GET /chapters - list chapter recipes",
           "request": {
             "method": "GET",
-            "header": [{ "key": "x-user-id", "value": "{{userId}}" }],
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}"
+              }
+            ],
             "url": "{{baseUrl}}/chapters",
             "description": "Chapter list ordered by level and order, with the learner's lesson status and best score. Uses x-user-id. Optional lang=hi."
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-            "pm.test('Chapters are an array', function () { pm.expect(pm.response.json()).to.be.an('array'); });"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Chapters are an array', function () { pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "GET /chapters/:slug/lessons/:order - generate lesson",
           "request": {
             "method": "GET",
-            "header": [{ "key": "x-user-id", "value": "{{userId}}" }],
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}"
+              }
+            ],
             "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}",
             "description": "Builds the whole lesson deterministically without saving attempts or progress. Optional lang=hi. Challenges return a dialogue lessonId; start them through the chapter attempt and conversation routes. Requires seeded chapter content."
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-            "pm.test('Response has metadata', function () { pm.expect(pm.response.json()).to.have.property('meta'); });"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response has metadata', function () { pm.expect(pm.response.json()).to.have.property('meta'); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "POST /chapters/:slug/lessons/:order/attempts - start lesson",
           "request": {
             "method": "POST",
-            "header": [{ "key": "x-user-id", "value": "{{userId}}" }],
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}"
+              }
+            ],
             "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/attempts",
             "description": "Creates a chapter attempt and returns its id and served lesson. For the Challenge, use the returned attemptId with the chapter conversation route."
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
-            "const data = pm.response.json(); pm.collectionVariables.set('attemptId', data.attemptId); pm.test('Lesson returned', function () { pm.expect(data).to.have.property('lesson'); });"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"attemptId\", \"lesson\"]); });",
+                  "pm.collectionVariables.set('attemptId', data.attemptId);",
+                  "const exercise = data.lesson.stages?.flatMap(({ exercises }) => exercises).find(({ type }) => type !== 'speak' && type !== 'reply_speak');",
+                  "if (exercise) pm.collectionVariables.set('exerciseId', exercise.id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "POST /chapters/:slug/lessons/:order/conversations - start Challenge",
           "request": {
             "method": "POST",
-            "header": [{ "key": "x-user-id", "value": "{{userId}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/conversations",
-            "body": { "mode": "raw", "raw": "{\"attemptId\":\"{{attemptId}}\"}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"attemptId\":\"{{attemptId}}\"}"
+            },
             "description": "For a Challenge order, starts its scripted conversation with an owned chapter Challenge attempt. Returns conversationId and chapter binding."
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
-            "const data = pm.response.json(); pm.collectionVariables.set('conversationId', data.conversationId); pm.test('Conversation started', function () { pm.expect(data).to.have.property('chapterSlug'); });"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json(); pm.collectionVariables.set('conversationId', data.conversationId); pm.test('Conversation started', function () { pm.expect(data).to.have.property('chapterSlug'); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "POST /chapters/:slug/lessons/:order/progress - save progress",
           "request": {
             "method": "POST",
-            "header": [{ "key": "x-user-id", "value": "{{userId}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/progress",
-            "body": { "mode": "raw", "raw": "{\"attemptId\":\"{{attemptId}}\",\"score\":75}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"attemptId\":\"{{attemptId}}\",\"score\":75}"
+            },
             "description": "Saves completed generated exercise lesson progress using a verified 0-100 score and an owned attempt."
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-            "pm.test('Progress returned', function () { pm.expect(pm.response.json()).to.have.property('bestScore'); });"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Progress returned', function () { pm.expect(pm.response.json()).to.have.property('bestScore'); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "POST /chapters/:slug/lessons/:order/progress - save Challenge",
           "request": {
             "method": "POST",
-            "header": [{ "key": "x-user-id", "value": "{{userId}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/progress",
-            "body": { "mode": "raw", "raw": "{\"conversationId\":\"{{conversationId}}\"}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"conversationId\":\"{{conversationId}}\"}"
+            },
             "description": "Scores a completed owned Challenge conversation on the server and saves chapter progress, including test-out when the threshold is met."
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-            "pm.test('Server score returned', function () { pm.expect(pm.response.json()).to.have.property('score'); });"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Server score returned', function () { pm.expect(pm.response.json()).to.have.property('score'); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -273,7 +410,7 @@
             "method": "POST",
             "header": [],
             "url": "{{baseUrl}}/onboarding",
-            "description": "Creates a user and returns a recommended lesson. Auth: not required. Body: nativeLanguage (string, required, hi/ta/te/mr/bn/kn/ml/gu/pa/or); goal (string, required, daily_conversation/work/interviews/travel/confidence); level (string, required, beginner/elementary/intermediate/advanced); name (string, optional, trimmed, max 50 characters).",
+            "description": "Creates a user and returns a recommended chapter lesson. Auth: not required. Body: nativeLanguage (string, required, hi/ta/te/mr/bn/kn/ml/gu/pa/or); goal (string, required, daily_conversation/work/interviews/travel/confidence); level (string, required, beginner/elementary/intermediate/advanced); name (string, optional, trimmed, max 50 characters).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nativeLanguage\": \"hi\",\n  \"goal\": \"work\",\n  \"level\": \"elementary\",\n  \"name\": \"Asha\"\n}",
@@ -290,10 +427,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response has onboarding', function () { pm.expect(data).to.have.property('onboarding'); });",
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"userId\", \"user\", \"recommendedChapterLesson\"]); });",
+                  "pm.test('Onboarding contract', function () { pm.expect(data).to.have.all.keys('userId', 'user', 'recommendedChapterLesson'); });",
                   "pm.collectionVariables.set('userId', data.userId);"
                 ]
               }
@@ -316,7 +453,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"userId\": \"665f1a2b3c4d5e6f7a8b9c0d\",\n  \"user\": {\n    \"_id\": \"665f1a2b3c4d5e6f7a8b9c0d\",\n    \"name\": \"Asha\",\n    \"nativeLanguage\": \"hi\",\n    \"level\": \"elementary\",\n    \"goal\": \"work\",\n    \"dailyGoalMinutes\": 10,\n    \"placement\": {\n      \"selfReported\": \"elementary\"\n    }\n  },\n  \"recommendedLesson\": null\n}"
+              "body": "{\n  \"userId\": \"665f1a2b3c4d5e6f7a8b9c0d\",\n  \"user\": {\n    \"_id\": \"665f1a2b3c4d5e6f7a8b9c0d\",\n    \"name\": \"Asha\",\n    \"nativeLanguage\": \"hi\",\n    \"level\": \"elementary\",\n    \"goal\": \"work\",\n    \"dailyGoalMinutes\": 10,\n    \"placement\": {\n      \"selfReported\": \"elementary\"\n    }\n  },\n  \"recommendedChapterLesson\": null\n}"
             },
             {
               "name": "400 validation error",
@@ -334,7 +471,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  },\n  \"recommendedChapterLesson\": null\n}"
             },
             {
               "name": "401 unauthorized",
@@ -352,7 +489,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  },\n  \"recommendedChapterLesson\": null\n}"
             },
             {
               "name": "404 not found",
@@ -370,7 +507,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  },\n  \"recommendedChapterLesson\": null\n}"
             }
           ]
         }
@@ -398,8 +535,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });"
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"items\", \"total\", \"lang\"]); });",
+                  "pm.collectionVariables.set('placementAnswers', JSON.stringify(data.items.map(({ id, tier }) => ({ itemId: id, passed: tier === 1 }))));"
                 ]
               }
             }
@@ -421,7 +560,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"answers\": [\n    { \"itemId\": \"p1-1\", \"passed\": true },\n    { \"itemId\": \"p1-2\", \"passed\": true, \"skipped\": false }\n  ],\n  \"sample\": \"I went to work today.\"\n}",
+              "raw": "{\n  \"answers\": {{placementAnswers}},\n  \"sample\": \"Hello, my name is Asha.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -437,8 +576,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });"
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"level\", \"tiersPassed\"]); });"
                 ]
               }
             }
@@ -476,8 +616,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });"
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"level\"]); });"
                 ]
               }
             }
@@ -499,7 +640,7 @@
               }
             ],
             "url": "{{baseUrl}}/home",
-            "description": "Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user."
+            "description": "Returns the learner's chapter recommendation, chapter path, placement status and review summary. Uses x-user-id."
           },
           "event": [
             {
@@ -507,10 +648,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response has home', function () { pm.expect(data).to.have.property('home'); });"
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"greetingName\", \"placementDone\", \"recommendedChapterLesson\", \"chapterPath\", \"review\"]); });",
+                  "pm.test('Home contract', function () { pm.expect(data).to.have.all.keys('greetingName', 'placementDone', 'recommendedChapterLesson', 'chapterPath', 'review'); pm.expect(data.chapterPath.allCompleted).to.be.a('boolean'); });"
                 ]
               }
             }
@@ -532,7 +673,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"greetingName\": \"Asha\",\n  \"recommendedLesson\": null\n}"
+              "body": "{\n  \"greetingName\": \"Asha\",\n  \"placementDone\": false,\n  \"recommendedChapterLesson\": null,\n  \"chapterPath\": {\n    \"completedChapters\": 0,\n    \"totalChapters\": 0,\n    \"currentChapterSlug\": null,\n    \"allCompleted\": false\n  },\n  \"review\": {\n    \"available\": false,\n    \"dueCount\": 0\n  }\n}"
             },
             {
               "name": "400 validation error",
@@ -550,7 +691,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
+              "body": "{\n  \"greetingName\": \"Asha\",\n  \"placementDone\": false,\n  \"recommendedChapterLesson\": null,\n  \"chapterPath\": {\n    \"completedChapters\": 0,\n    \"totalChapters\": 0,\n    \"currentChapterSlug\": null,\n    \"allCompleted\": false\n  },\n  \"review\": {\n    \"available\": false,\n    \"dueCount\": 0\n  }\n}"
             },
             {
               "name": "401 unauthorized",
@@ -568,7 +709,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
+              "body": "{\n  \"greetingName\": \"Asha\",\n  \"placementDone\": false,\n  \"recommendedChapterLesson\": null,\n  \"chapterPath\": {\n    \"completedChapters\": 0,\n    \"totalChapters\": 0,\n    \"currentChapterSlug\": null,\n    \"allCompleted\": false\n  },\n  \"review\": {\n    \"available\": false,\n    \"dueCount\": 0\n  }\n}"
             },
             {
               "name": "404 not found",
@@ -586,268 +727,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Lessons",
-      "item": [
-        {
-          "name": "POST /api/lessons/:lessonId/progress - record progress",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "x-user-id",
-                "value": "{{userId}}"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"score\": 70,\n  \"conversationId\": \"{{conversationId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": "{{baseUrl}}/lessons/{{lessonId}}/progress",
-            "description": "Records a completed conversation score. Auth: required. Body: score (integer 0-100) and conversationId (completed conversation belonging to this user and lesson)."
-          },
-          "response": [
-            {
-              "name": "Success",
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "body": "{\n  \"lessonId\": \"665f1a2b3c4d5e6f7a8b9c0e\",\n  \"bestScore\": 70,\n  \"attempts\": 1,\n  \"passed\": true,\n  \"newlyPassed\": true,\n  \"passScore\": 60,\n  \"nextLessonId\": \"665f1a2b3c4d5e6f7a8b9c0f\",\n  \"completedCount\": 1,\n  \"total\": 12\n}"
-            }
-          ],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
-                  "const data = pm.response.json();",
-                  "pm.test('Response has progress', function () { pm.expect(data).to.have.property('lessonId'); pm.expect(data).to.have.property('completedCount'); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET /api/lessons - list lessons",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "x-user-id",
-                "value": "{{userId}}"
-              }
-            ],
-            "url": "{{baseUrl}}/lessons?category=work&level=elementary",
-            "description": "Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Query: category (optional, daily/work/career/travel) and level (optional, beginner/elementary/intermediate/advanced)."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
-                  "const data = pm.response.json();",
-                  "pm.test('Response is an array', function () { pm.expect(data).to.be.an('array'); });",
-                  "if (data[0]?.id) pm.collectionVariables.set('lessonId', data[0].id);"
-                ]
-              }
-            }
-          ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "[\n  {\n    \"id\": \"665f1a2b3c4d5e6f7a8b9c0e\",\n    \"slug\": \"work-update\",\n    \"title\": \"Give a work update\",\n    \"category\": \"work\",\n    \"level\": \"elementary\",\n    \"objective\": \"Share a clear update.\",\n    \"estimatedMinutes\": 6,\n    \"sentenceCount\": 3,\n    \"exerciseCount\": 6\n  }\n]"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
-            }
-          ]
-        },
-        {
-          "name": "GET /api/lessons/:id - get lesson detail",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "x-user-id",
-                "value": "{{userId}}"
-              }
-            ],
-            "url": "{{baseUrl}}/lessons/{{lessonId}}",
-            "description": "Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Path id is a required trimmed string identifying a lesson."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
-                  "const data = pm.response.json();",
-                  "pm.test('Response has lesson', function () { pm.expect(data).to.have.property('lesson'); });",
-                  "const words = data.stages?.find((stage) => stage.id === 'words'); const sentences = data.stages?.find((stage) => stage.id === 'sentences'); if (words?.exercises?.[0]?.id) pm.collectionVariables.set('exerciseId', words.exercises[0].id); if (sentences?.exercises?.[0]?.id) pm.collectionVariables.set('sentenceExerciseId', sentences.exercises[0].id);"
-                ]
-              }
-            }
-          ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"id\": \"665f1a2b3c4d5e6f7a8b9c0e\",\n  \"slug\": \"work-update\",\n  \"title\": \"Give a work update\",\n  \"category\": \"work\",\n  \"level\": \"elementary\",\n  \"objective\": \"Share a clear update.\",\n  \"estimatedMinutes\": 6,\n  \"sentences\": [\n    {\n      \"id\": \"s1\",\n      \"text\": \"I moved in last week.\",\n      \"hi\": \"मैं पिछले सप्ताह आया।\",\n      \"tip\": \"Use moved for the past.\",\n      \"chunks\": [\n        \"I moved\",\n        \"in last week.\"\n      ]\n    }\n  ],\n  \"stages\": [\n    {\n      \"id\": \"words\",\n      \"title\": \"Learn the words\",\n      \"intro\": \"Meet the words.\",\n      \"exercises\": [\n        {\n          \"id\": \"w1\",\n          \"type\": \"mcq\",\n          \"prompt\": \"Choose the correct word.\",\n          \"options\": [\n            \"move\",\n            \"moved\"\n          ],\n          \"correct\": \"moved\",\n          \"explanation\": \"Use the past tense.\"\n        }\n      ]\n    },\n    {\n      \"id\": \"sentences\",\n      \"title\": \"Speak in sentences\",\n      \"intro\": \"Practise speaking.\",\n      \"exercises\": [\n        {\n          \"id\": \"s1e1\",\n          \"type\": \"speak\",\n          \"sentenceId\": \"s1\"\n        }\n      ]\n    }\n  ],\n  \"chat\": {\n    \"aiRole\": \"Manager\",\n    \"userRole\": \"Learner\",\n    \"situation\": \"A work update.\",\n    \"goal\": \"Give an update.\",\n    \"turns\": [\n      {\n        \"ai\": \"How is your work going?\",\n        \"sentenceId\": \"s1\",\n        \"hint\": {\n          \"en\": \"Give a short update.\",\n          \"hi\": \"छोटा अपडेट दें।\"\n        }\n      }\n    ],\n    \"closingLine\": \"Thanks for the update.\"\n  }\n}"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
+              "body": "{\n  \"greetingName\": \"Asha\",\n  \"placementDone\": false,\n  \"recommendedChapterLesson\": null,\n  \"chapterPath\": {\n    \"completedChapters\": 0,\n    \"totalChapters\": 0,\n    \"currentChapterSlug\": null,\n    \"allCompleted\": false\n  },\n  \"review\": {\n    \"available\": false,\n    \"dueCount\": 0\n  }\n}"
             }
           ]
         }
@@ -856,122 +736,6 @@
     {
       "name": "Conversations and turns",
       "item": [
-        {
-          "name": "POST /api/conversations - start conversation",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "x-user-id",
-                "value": "{{userId}}"
-              }
-            ],
-            "url": "{{baseUrl}}/conversations",
-            "description": "COSTS MONEY unless the mock provider is on (LLM_PROVIDER=mock and TTS_PROVIDER=kokoro). Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Body: lessonId (string, required); attemptId (string, optional, same lesson and owner).",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"lessonId\": \"{{lessonId}}\",\n  \"attemptId\": \"{{attemptId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
-                  "const data = pm.response.json();",
-                  "pm.test('Response has conversation', function () { pm.expect(data).to.have.property('conversation'); });",
-                  "pm.collectionVariables.set('conversationId', data.conversationId);"
-                ]
-              }
-            }
-          ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 201,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"conversationId\": \"665f1a2b3c4d5e6f7a8b9c10\",\n  \"attemptId\": null,\n  \"status\": \"active\",\n  \"messages\": [\n    {\n      \"role\": \"ai\",\n      \"text\": \"How is your work going?\",\n      \"audioUrl\": null,\n      \"createdAt\": \"2026-10-27T00:00:00.000Z\",\n      \"turnIndex\": 0\n    }\n  ],\n  \"turnsRemaining\": 3\n}"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
-            }
-          ]
-        },
         {
           "name": "POST /api/conversations/:id/turns - send typed turn",
           "request": {
@@ -987,7 +751,7 @@
               }
             ],
             "url": "{{baseUrl}}/conversations/{{conversationId}}/turns",
-            "description": "COSTS MONEY unless the mock provider is on (LLM_PROVIDER=mock and TTS_PROVIDER=kokoro). Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Path id is required. Body: text (string, required, trimmed, 1-500 characters).",
+            "description": "Sends a typed answer to an owned scripted Chapter Challenge. Uses x-user-id. Text must have 1?500 characters. The reply may use the configured TTS provider.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"text\": \"I moved in last week.\"\n}",
@@ -1004,10 +768,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response has turn', function () { pm.expect(data).to.have.property('turn'); });"
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"reply\", \"progress\", \"endConversation\"]); });"
                 ]
               }
             }
@@ -1110,10 +873,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response has end', function () { pm.expect(data).to.have.property('end'); });"
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"conversationId\", \"status\", \"feedback\"]); });"
                 ]
               }
             }
@@ -1204,7 +966,7 @@
               }
             ],
             "url": "{{baseUrl}}/conversations/{{conversationId}}",
-            "description": "Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Path id is required. No body."
+            "description": "Returns an owned Chapter Challenge with its messages, chapter binding and localized lesson script. Uses x-user-id."
           },
           "event": [
             {
@@ -1212,10 +974,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response has fullConversation', function () { pm.expect(data).to.have.property('fullConversation'); });"
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"conversationId\", \"chapterSlug\", \"lessonOrder\", \"lesson\", \"messages\"]); });"
                 ]
               }
             }
@@ -1237,7 +998,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"conversationId\": \"665f1a2b3c4d5e6f7a8b9c10\",\n  \"lessonId\": \"665f1a2b3c4d5e6f7a8b9c0e\",\n  \"status\": \"completed\",\n  \"messages\": [],\n  \"startedAt\": \"2026-10-27T00:00:00.000Z\",\n  \"feedback\": null\n}"
+              "body": "{\n  \"conversationId\": \"665f1a2b3c4d5e6f7a8b9c10\",\n  \"lessonId\": \"665f1a2b3c4d5e6f7a8b9c0e\",\n  \"status\": \"completed\",\n  \"messages\": [],\n  \"startedAt\": \"2026-10-27T00:00:00.000Z\",\n  \"feedback\": null,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 4,\n  \"lesson\": {\n    \"title\": \"Challenge\",\n    \"chat\": {\n      \"aiRole\": \"Colleague\",\n      \"userRole\": \"Learner\",\n      \"situation\": \"Meeting a colleague\",\n      \"goal\": \"Introduce yourself\",\n      \"turns\": [\n        {\n          \"ai\": \"Hi, what's your name?\",\n          \"sentenceId\": \"t1\",\n          \"hint\": {\n            \"en\": \"Say your name\",\n            \"hi\": \"???? ??? ?????\",\n            \"native\": \"???? ??? ?????\"\n          },\n          \"repeat\": \"What's your name?\"\n        }\n      ],\n      \"closingLine\": \"Nice to meet you.\"\n    },\n    \"sentences\": [\n      {\n        \"id\": \"t1\",\n        \"text\": \"My name is Asha.\"\n      }\n    ]\n  }\n}"
             },
             {
               "name": "400 validation error",
@@ -1255,7 +1016,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  },\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 4,\n  \"lesson\": {\n    \"title\": \"Challenge\",\n    \"chat\": {\n      \"aiRole\": \"Colleague\",\n      \"userRole\": \"Learner\",\n      \"situation\": \"Meeting a colleague\",\n      \"goal\": \"Introduce yourself\",\n      \"turns\": [\n        {\n          \"ai\": \"Hi, what's your name?\",\n          \"sentenceId\": \"t1\",\n          \"hint\": {\n            \"en\": \"Say your name\",\n            \"hi\": \"???? ??? ?????\",\n            \"native\": \"???? ??? ?????\"\n          },\n          \"repeat\": \"What's your name?\"\n        }\n      ],\n      \"closingLine\": \"Nice to meet you.\"\n    },\n    \"sentences\": [\n      {\n        \"id\": \"t1\",\n        \"text\": \"My name is Asha.\"\n      }\n    ]\n  }\n}"
             },
             {
               "name": "401 unauthorized",
@@ -1273,7 +1034,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  },\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 4,\n  \"lesson\": {\n    \"title\": \"Challenge\",\n    \"chat\": {\n      \"aiRole\": \"Colleague\",\n      \"userRole\": \"Learner\",\n      \"situation\": \"Meeting a colleague\",\n      \"goal\": \"Introduce yourself\",\n      \"turns\": [\n        {\n          \"ai\": \"Hi, what's your name?\",\n          \"sentenceId\": \"t1\",\n          \"hint\": {\n            \"en\": \"Say your name\",\n            \"hi\": \"???? ??? ?????\",\n            \"native\": \"???? ??? ?????\"\n          },\n          \"repeat\": \"What's your name?\"\n        }\n      ],\n      \"closingLine\": \"Nice to meet you.\"\n    },\n    \"sentences\": [\n      {\n        \"id\": \"t1\",\n        \"text\": \"My name is Asha.\"\n      }\n    ]\n  }\n}"
             },
             {
               "name": "404 not found",
@@ -1291,122 +1052,15 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  },\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 4,\n  \"lesson\": {\n    \"title\": \"Challenge\",\n    \"chat\": {\n      \"aiRole\": \"Colleague\",\n      \"userRole\": \"Learner\",\n      \"situation\": \"Meeting a colleague\",\n      \"goal\": \"Introduce yourself\",\n      \"turns\": [\n        {\n          \"ai\": \"Hi, what's your name?\",\n          \"sentenceId\": \"t1\",\n          \"hint\": {\n            \"en\": \"Say your name\",\n            \"hi\": \"???? ??? ?????\",\n            \"native\": \"???? ??? ?????\"\n          },\n          \"repeat\": \"What's your name?\"\n        }\n      ],\n      \"closingLine\": \"Nice to meet you.\"\n    },\n    \"sentences\": [\n      {\n        \"id\": \"t1\",\n        \"text\": \"My name is Asha.\"\n      }\n    ]\n  }\n}"
             }
           ]
         }
       ]
     },
     {
-      "name": "Lesson attempts",
+      "name": "Chapter and Review attempts",
       "item": [
-        {
-          "name": "POST /api/lessons/:lessonId/attempts - start attempt",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "x-user-id",
-                "value": "{{userId}}"
-              }
-            ],
-            "url": "{{baseUrl}}/lessons/{{lessonId}}/attempts",
-            "description": "Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Path lessonId is required. No body."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
-                  "const data = pm.response.json();",
-                  "pm.test('Response has attempt', function () { pm.expect(data).to.have.property('attempt'); });",
-                  "pm.collectionVariables.set('attemptId', data.attemptId);"
-                ]
-              }
-            }
-          ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 201,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"attemptId\": \"665f1a2b3c4d5e6f7a8b9c11\"\n}"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
-            }
-          ]
-        },
         {
           "name": "POST /api/attempts/:attemptId/results - record result",
           "request": {
@@ -1422,7 +1076,7 @@
               }
             ],
             "url": "{{baseUrl}}/attempts/{{attemptId}}/results",
-            "description": "Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Path attemptId is required. Body: exerciseId (string, required); result (string, required, correct/wrong/said/close/missed/skipped); answer (string or string[], optional; order-word arrays max 30 items of max 40 chars); retry (boolean, optional, defaults false).",
+            "description": "Records a result or retry for an exercise in an owned chapter or Review attempt. Uses x-user-id.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"exerciseId\": \"{{exerciseId}}\",\n  \"result\": \"correct\",\n  \"answer\": \"moved\",\n  \"retry\": false\n}",
@@ -1439,10 +1093,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response has result', function () { pm.expect(data).to.have.property('result'); });"
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"recorded\"]); });"
                 ]
               }
             }
@@ -1554,10 +1207,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response has attemptDetail', function () { pm.expect(data).to.have.property('attemptDetail'); });"
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"attemptId\", \"completedAt\", \"results\"]); });"
                 ]
               }
             }
@@ -1579,7 +1231,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"attemptId\": \"665f1a2b3c4d5e6f7a8b9c11\",\n  \"lessonId\": \"665f1a2b3c4d5e6f7a8b9c0e\",\n  \"startedAt\": \"2026-10-27T00:00:00.000Z\",\n  \"completedAt\": null,\n  \"bestStreak\": 0,\n  \"results\": [],\n  \"mistakes\": []\n}"
+              "body": "{\n  \"attemptId\": \"665f1a2b3c4d5e6f7a8b9c11\",\n  \"lessonId\": null,\n  \"startedAt\": \"2026-10-27T00:00:00.000Z\",\n  \"completedAt\": null,\n  \"bestStreak\": 0,\n  \"results\": [],\n  \"mistakes\": [],\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  }\n}"
             },
             {
               "name": "400 validation error",
@@ -1597,7 +1249,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  },\n  \"lessonId\": null,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  }\n}"
             },
             {
               "name": "401 unauthorized",
@@ -1615,7 +1267,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  },\n  \"lessonId\": null,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  }\n}"
             },
             {
               "name": "404 not found",
@@ -1633,7 +1285,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  },\n  \"lessonId\": null,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  }\n}"
             }
           ]
         },
@@ -1656,10 +1308,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response has attemptDetail', function () { pm.expect(data).to.have.property('attemptDetail'); });"
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"attemptId\", \"results\", \"chapterLesson\"]); });"
                 ]
               }
             }
@@ -1681,7 +1332,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"attemptId\": \"665f1a2b3c4d5e6f7a8b9c11\",\n  \"lessonId\": \"665f1a2b3c4d5e6f7a8b9c0e\",\n  \"startedAt\": \"2026-10-27T00:00:00.000Z\",\n  \"completedAt\": null,\n  \"bestStreak\": 0,\n  \"results\": [],\n  \"mistakes\": []\n}"
+              "body": "{\n  \"attemptId\": \"665f1a2b3c4d5e6f7a8b9c11\",\n  \"lessonId\": null,\n  \"startedAt\": \"2026-10-27T00:00:00.000Z\",\n  \"completedAt\": null,\n  \"bestStreak\": 0,\n  \"results\": [],\n  \"mistakes\": [],\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  }\n}"
             },
             {
               "name": "400 validation error",
@@ -1699,7 +1350,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  },\n  \"lessonId\": null,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  }\n}"
             },
             {
               "name": "401 unauthorized",
@@ -1717,7 +1368,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  },\n  \"lessonId\": null,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  }\n}"
             },
             {
               "name": "404 not found",
@@ -1735,7 +1386,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  },\n  \"lessonId\": null,\n  \"chapterSlug\": \"introductions\",\n  \"lessonOrder\": 1,\n  \"role\": \"meet\",\n  \"chapterLesson\": {\n    \"lang\": \"hi\",\n    \"sentences\": [],\n    \"stages\": [],\n    \"meta\": {\n      \"chapterSlug\": \"introductions\",\n      \"order\": 1,\n      \"role\": \"meet\"\n    }\n  }\n}"
             }
           ]
         }
@@ -2008,78 +1659,107 @@
               }
             }
           ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
+          "response": []
+        },
+        {
+          "name": "POST /api/onboarding - create learner",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/onboarding",
+            "description": "Creates a user and returns a recommended chapter lesson. Auth: not required. Body: nativeLanguage (string, required, hi/ta/te/mr/bn/kn/ml/gu/pa/or); goal (string, required, daily_conversation/work/interviews/travel/confidence); level (string, required, beginner/elementary/intermediate/advanced); name (string, optional, trimmed, max 50 characters).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nativeLanguage\": \"hi\",\n  \"goal\": \"work\",\n  \"level\": \"elementary\",\n  \"name\": \"Asha\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
                 }
-              ],
-              "body": "{\n  \"success\": true,\n  \"message\": \"API is running\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"userId\", \"user\", \"recommendedChapterLesson\"]); });",
+                  "pm.test('Onboarding contract', function () { pm.expect(data).to.have.all.keys('userId', 'user', 'recommendedChapterLesson'); });",
+                  "pm.collectionVariables.set('userId', data.userId);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "GET /api/placement - load placement",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/placement?lang=hi",
+            "description": "Returns the learner's level-matched placement items in plan order with total and localized instructions. Auth: required."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"items\", \"total\", \"lang\"]); });",
+                  "pm.collectionVariables.set('placementAnswers', JSON.stringify(data.items.map(({ id, tier }) => ({ itemId: id, passed: tier === 1 }))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/placement/result - submit answers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": {{placementAnswers}},\n  \"sample\": \"Hello, my name is Asha.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
+            "url": "{{baseUrl}}/placement/result",
+            "description": "Scores placement answers and saves the measured level. Auth: required."
+          },
+          "event": [
             {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"level\", \"tiersPassed\"]); });"
+                ]
+              }
             }
           ]
         },
@@ -2094,7 +1774,7 @@
               }
             ],
             "url": "{{baseUrl}}/home",
-            "description": "Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user."
+            "description": "Returns the learner's chapter recommendation, chapter path, placement status and review summary. Uses x-user-id."
           },
           "event": [
             {
@@ -2102,91 +1782,18 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response has home', function () { pm.expect(data).to.have.property('home'); });"
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"greetingName\", \"placementDone\", \"recommendedChapterLesson\", \"chapterPath\", \"review\"]); });",
+                  "pm.test('Home contract', function () { pm.expect(data).to.have.all.keys('greetingName', 'placementDone', 'recommendedChapterLesson', 'chapterPath', 'review'); pm.expect(data.chapterPath.allCompleted).to.be.a('boolean'); });"
                 ]
               }
             }
           ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"greetingName\": \"Asha\",\n  \"recommendedLesson\": null\n}"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
-            }
-          ]
+          "response": []
         },
         {
-          "name": "GET /api/lessons - list lessons",
+          "name": "GET /chapters - list chapter recipes",
           "request": {
             "method": "GET",
             "header": [
@@ -2195,8 +1802,8 @@
                 "value": "{{userId}}"
               }
             ],
-            "url": "{{baseUrl}}/lessons?category=work&level=elementary",
-            "description": "Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Query: category (optional, daily/work/career/travel) and level (optional, beginner/elementary/intermediate/advanced)."
+            "url": "{{baseUrl}}/chapters",
+            "description": "Chapter list ordered by level and order, with the learner's lesson status and best score. Uses x-user-id. Optional lang=hi."
           },
           "event": [
             {
@@ -2204,92 +1811,81 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
-                  "const data = pm.response.json();",
-                  "pm.test('Response is an array', function () { pm.expect(data).to.be.an('array'); });",
-                  "if (data[0]?.id) pm.collectionVariables.set('lessonId', data[0].id);"
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Chapters are an array', function () { pm.expect(pm.response.json()).to.be.an('array'); });",
+                  "pm.collectionVariables.set('chapterSlug', 'introductions');",
+                  "pm.collectionVariables.set('chapterLessonOrder', '4');"
                 ]
               }
-            }
-          ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "[\n  {\n    \"id\": \"665f1a2b3c4d5e6f7a8b9c0e\",\n    \"slug\": \"work-update\",\n    \"title\": \"Give a work update\",\n    \"category\": \"work\",\n    \"level\": \"elementary\",\n    \"objective\": \"Share a clear update.\",\n    \"estimatedMinutes\": 6,\n    \"sentenceCount\": 3,\n    \"exerciseCount\": 6\n  }\n]"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
             }
           ]
         },
         {
-          "name": "GET /api/lessons/:id - get lesson detail",
+          "name": "POST /chapters/:slug/lessons/:order/attempts - start lesson",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/attempts",
+            "description": "Creates a chapter attempt and returns its id and served lesson. For the Challenge, use the returned attemptId with the chapter conversation route."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"attemptId\", \"lesson\"]); });",
+                  "pm.collectionVariables.set('attemptId', data.attemptId);",
+                  "const exercise = data.lesson.stages?.flatMap(({ exercises }) => exercises).find(({ type }) => type !== 'speak' && type !== 'reply_speak');",
+                  "if (exercise) pm.collectionVariables.set('exerciseId', exercise.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /chapters/:slug/lessons/:order/conversations - start Challenge",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/conversations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"attemptId\":\"{{attemptId}}\"}"
+            },
+            "description": "For a Challenge order, starts its scripted conversation with an owned chapter Challenge attempt. Returns conversationId and chapter binding."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json(); pm.collectionVariables.set('conversationId', data.conversationId); pm.test('Conversation started', function () { pm.expect(data).to.have.property('chapterSlug'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/conversations/:id - get conversation",
           "request": {
             "method": "GET",
             "header": [
@@ -2298,8 +1894,8 @@
                 "value": "{{userId}}"
               }
             ],
-            "url": "{{baseUrl}}/lessons/{{lessonId}}",
-            "description": "Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Path id is a required trimmed string identifying a lesson."
+            "url": "{{baseUrl}}/conversations/{{conversationId}}",
+            "description": "Returns an owned Chapter Challenge with its messages, chapter binding and localized lesson script. Uses x-user-id."
           },
           "event": [
             {
@@ -2307,660 +1903,18 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response has lesson', function () { pm.expect(data).to.have.property('lesson'); });",
-                  "const words = data.stages?.find((stage) => stage.id === 'words'); const sentences = data.stages?.find((stage) => stage.id === 'sentences'); if (words?.exercises?.[0]?.id) pm.collectionVariables.set('exerciseId', words.exercises[0].id); if (sentences?.exercises?.[0]?.id) pm.collectionVariables.set('sentenceExerciseId', sentences.exercises[0].id);"
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"lesson\", \"messages\"]); });",
+                  "pm.collectionVariables.set('challengeAnswer', data.lesson.sentences[0].text);"
                 ]
               }
             }
           ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"id\": \"665f1a2b3c4d5e6f7a8b9c0e\",\n  \"slug\": \"work-update\",\n  \"title\": \"Give a work update\",\n  \"category\": \"work\",\n  \"level\": \"elementary\",\n  \"objective\": \"Share a clear update.\",\n  \"estimatedMinutes\": 6,\n  \"sentences\": [\n    {\n      \"id\": \"s1\",\n      \"text\": \"I moved in last week.\",\n      \"hi\": \"मैं पिछले सप्ताह आया।\",\n      \"tip\": \"Use moved for the past.\",\n      \"chunks\": [\n        \"I moved\",\n        \"in last week.\"\n      ]\n    }\n  ],\n  \"stages\": [\n    {\n      \"id\": \"words\",\n      \"title\": \"Learn the words\",\n      \"intro\": \"Meet the words.\",\n      \"exercises\": [\n        {\n          \"id\": \"w1\",\n          \"type\": \"mcq\",\n          \"prompt\": \"Choose the correct word.\",\n          \"options\": [\n            \"move\",\n            \"moved\"\n          ],\n          \"correct\": \"moved\",\n          \"explanation\": \"Use the past tense.\"\n        }\n      ]\n    },\n    {\n      \"id\": \"sentences\",\n      \"title\": \"Speak in sentences\",\n      \"intro\": \"Practise speaking.\",\n      \"exercises\": [\n        {\n          \"id\": \"s1e1\",\n          \"type\": \"speak\",\n          \"sentenceId\": \"s1\"\n        }\n      ]\n    }\n  ],\n  \"chat\": {\n    \"aiRole\": \"Manager\",\n    \"userRole\": \"Learner\",\n    \"situation\": \"A work update.\",\n    \"goal\": \"Give an update.\",\n    \"turns\": [\n      {\n        \"ai\": \"How is your work going?\",\n        \"sentenceId\": \"s1\",\n        \"hint\": {\n          \"en\": \"Give a short update.\",\n          \"hi\": \"छोटा अपडेट दें।\"\n        }\n      }\n    ],\n    \"closingLine\": \"Thanks for the update.\"\n  }\n}"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
-            }
-          ]
+          "response": []
         },
         {
-          "name": "POST /api/lessons/:lessonId/attempts - start attempt",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "x-user-id",
-                "value": "{{userId}}"
-              }
-            ],
-            "url": "{{baseUrl}}/lessons/{{lessonId}}/attempts",
-            "description": "Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Path lessonId is required. No body."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
-                  "const data = pm.response.json();",
-                  "pm.test('Response has attempt', function () { pm.expect(data).to.have.property('attempt'); });",
-                  "pm.collectionVariables.set('attemptId', data.attemptId);"
-                ]
-              }
-            }
-          ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 201,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"attemptId\": \"665f1a2b3c4d5e6f7a8b9c11\"\n}"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
-            }
-          ]
-        },
-        {
-          "name": "POST /api/attempts/:attemptId/results - record correct words result",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "x-user-id",
-                "value": "{{userId}}"
-              }
-            ],
-            "url": "{{baseUrl}}/attempts/{{attemptId}}/results",
-            "description": "Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Path attemptId is required. Body: exerciseId (string, required); result (string, required, correct/wrong/said/close/missed/skipped); answer (string or string[], optional; order-word arrays max 30 items of max 40 chars); retry (boolean, optional, defaults false).",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"exerciseId\": \"{{exerciseId}}\",\n  \"result\": \"correct\",\n  \"answer\": \"moved\",\n  \"retry\": false\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
-                  "const data = pm.response.json();",
-                  "pm.test('Response has result', function () { pm.expect(data).to.have.property('result'); });"
-                ]
-              }
-            }
-          ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"recorded\": true\n}"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
-            }
-          ]
-        },
-        {
-          "name": "POST /api/attempts/:attemptId/results - record wrong sentence result",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "x-user-id",
-                "value": "{{userId}}"
-              }
-            ],
-            "url": "{{baseUrl}}/attempts/{{attemptId}}/results",
-            "description": "Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Path attemptId is required. Body: exerciseId (string, required); result (string, required, correct/wrong/said/close/missed/skipped); answer (string or string[], optional; order-word arrays max 30 items of max 40 chars); retry (boolean, optional, defaults false).",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"exerciseId\": \"{{sentenceExerciseId}}\",\n  \"result\": \"wrong\",\n  \"answer\": \"I move in last week.\",\n  \"retry\": false\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
-                  "const data = pm.response.json();",
-                  "pm.test('Response has result', function () { pm.expect(data).to.have.property('result'); });"
-                ]
-              }
-            }
-          ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"recorded\": true\n}"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
-            }
-          ]
-        },
-        {
-          "name": "POST /api/attempts/:attemptId/complete - complete attempt",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "x-user-id",
-                "value": "{{userId}}"
-              }
-            ],
-            "url": "{{baseUrl}}/attempts/{{attemptId}}/complete",
-            "description": "Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Path attemptId is required. Body: bestStreak (integer, required, 0-200).",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"bestStreak\": 1\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
-                  "const data = pm.response.json();",
-                  "pm.test('Response has attemptDetail', function () { pm.expect(data).to.have.property('attemptDetail'); });"
-                ]
-              }
-            }
-          ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"attemptId\": \"665f1a2b3c4d5e6f7a8b9c11\",\n  \"lessonId\": \"665f1a2b3c4d5e6f7a8b9c0e\",\n  \"startedAt\": \"2026-10-27T00:00:00.000Z\",\n  \"completedAt\": null,\n  \"bestStreak\": 0,\n  \"results\": [],\n  \"mistakes\": []\n}"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
-            }
-          ]
-        },
-        {
-          "name": "POST /api/conversations - start conversation",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "x-user-id",
-                "value": "{{userId}}"
-              }
-            ],
-            "url": "{{baseUrl}}/conversations",
-            "description": "COSTS MONEY unless the mock provider is on (LLM_PROVIDER=mock and TTS_PROVIDER=kokoro). Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Body: lessonId (string, required); attemptId (string, optional, same lesson and owner).",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"lessonId\": \"{{lessonId}}\",\n  \"attemptId\": \"{{attemptId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
-                  "const data = pm.response.json();",
-                  "pm.test('Response has conversation', function () { pm.expect(data).to.have.property('conversation'); });",
-                  "pm.collectionVariables.set('conversationId', data.conversationId);"
-                ]
-              }
-            }
-          ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 201,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"conversationId\": \"665f1a2b3c4d5e6f7a8b9c10\",\n  \"attemptId\": null,\n  \"status\": \"active\",\n  \"messages\": [\n    {\n      \"role\": \"ai\",\n      \"text\": \"How is your work going?\",\n      \"audioUrl\": null,\n      \"createdAt\": \"2026-10-27T00:00:00.000Z\",\n      \"turnIndex\": 0\n    }\n  ],\n  \"turnsRemaining\": 3\n}"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
-            }
-          ]
-        },
-        {
-          "name": "POST /api/conversations/:id/turns - send right typed turn",
+          "name": "POST /api/conversations/:id/turns - send typed turn",
           "request": {
             "method": "POST",
             "header": [
@@ -2974,10 +1928,10 @@
               }
             ],
             "url": "{{baseUrl}}/conversations/{{conversationId}}/turns",
-            "description": "COSTS MONEY unless the mock provider is on (LLM_PROVIDER=mock and TTS_PROVIDER=kokoro). Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Path id is required. Body: text (string, required, trimmed, 1-500 characters).",
+            "description": "Sends a typed answer to an owned scripted Chapter Challenge. Uses x-user-id. Text must have 1?500 characters. The reply may use the configured TTS provider.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"text\": \"I moved in last week.\"\n}",
+              "raw": "{\n  \"text\": \"{{challengeAnswer}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2991,318 +1945,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response has turn', function () { pm.expect(data).to.have.property('turn'); });"
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"reply\", \"progress\", \"endConversation\"]); });"
                 ]
               }
             }
           ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"reply\": \"Nice! Can you tell me more?\",\n  \"audioUrl\": null,\n  \"endConversation\": false,\n  \"turnsRemaining\": 2,\n  \"progress\": {\n    \"current\": 1,\n    \"total\": 3\n  },\n  \"hasMistake\": false,\n  \"corrected\": null,\n  \"explanation\": null,\n  \"mistakeType\": null,\n  \"correction\": null,\n  \"feedback\": null\n}"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
-            }
-          ]
-        },
-        {
-          "name": "POST /api/conversations/:id/turns - send wrong typed turn",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "x-user-id",
-                "value": "{{userId}}"
-              }
-            ],
-            "url": "{{baseUrl}}/conversations/{{conversationId}}/turns",
-            "description": "COSTS MONEY unless the mock provider is on (LLM_PROVIDER=mock and TTS_PROVIDER=kokoro). Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Path id is required. Body: text (string, required, trimmed, 1-500 characters).",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"text\": \"I goed in last week.\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
-                  "const data = pm.response.json();",
-                  "pm.test('Response has turn', function () { pm.expect(data).to.have.property('turn'); });"
-                ]
-              }
-            }
-          ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"reply\": \"Nice! Can you tell me more?\",\n  \"audioUrl\": null,\n  \"endConversation\": false,\n  \"turnsRemaining\": 2,\n  \"progress\": {\n    \"current\": 1,\n    \"total\": 3\n  },\n  \"hasMistake\": false,\n  \"corrected\": null,\n  \"explanation\": null,\n  \"mistakeType\": null,\n  \"correction\": null,\n  \"feedback\": null\n}"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
-            }
-          ]
-        },
-        {
-          "name": "POST /api/conversations/:id/turns - send off-topic typed turn",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "x-user-id",
-                "value": "{{userId}}"
-              }
-            ],
-            "url": "{{baseUrl}}/conversations/{{conversationId}}/turns",
-            "description": "COSTS MONEY unless the mock provider is on (LLM_PROVIDER=mock and TTS_PROVIDER=kokoro). Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Path id is required. Body: text (string, required, trimmed, 1-500 characters).",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"text\": \"The weather is nice today.\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
-                  "const data = pm.response.json();",
-                  "pm.test('Response has turn', function () { pm.expect(data).to.have.property('turn'); });"
-                ]
-              }
-            }
-          ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"reply\": \"Nice! Can you tell me more?\",\n  \"audioUrl\": null,\n  \"endConversation\": false,\n  \"turnsRemaining\": 2,\n  \"progress\": {\n    \"current\": 1,\n    \"total\": 3\n  },\n  \"hasMistake\": false,\n  \"corrected\": null,\n  \"explanation\": null,\n  \"mistakeType\": null,\n  \"correction\": null,\n  \"feedback\": null\n}"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
-            }
-          ]
+          "response": []
         },
         {
           "name": "POST /api/conversations/:id/end - finish conversation",
@@ -3327,216 +1977,35 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response has end', function () { pm.expect(data).to.have.property('end'); });"
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"conversationId\", \"status\", \"feedback\"]); });"
                 ]
               }
             }
           ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"conversationId\": \"665f1a2b3c4d5e6f7a8b9c10\",\n  \"status\": \"completed\",\n  \"durationSec\": 30,\n  \"userTurns\": 3,\n  \"feedback\": {\n    \"userTurns\": 3,\n    \"durationSec\": 30,\n    \"mistakeCount\": 0,\n    \"corrections\": [],\n    \"targetPhrases\": {\n      \"used\": [],\n      \"missed\": []\n    }\n  }\n}"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
-            }
-          ]
+          "response": []
         },
         {
-          "name": "GET /api/conversations/:id - get conversation",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "x-user-id",
-                "value": "{{userId}}"
-              }
-            ],
-            "url": "{{baseUrl}}/conversations/{{conversationId}}",
-            "description": "Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Path id is required. No body."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
-                  "const data = pm.response.json();",
-                  "pm.test('Response has fullConversation', function () { pm.expect(data).to.have.property('fullConversation'); });"
-                ]
-              }
-            }
-          ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"conversationId\": \"665f1a2b3c4d5e6f7a8b9c10\",\n  \"lessonId\": \"665f1a2b3c4d5e6f7a8b9c0e\",\n  \"status\": \"completed\",\n  \"messages\": [],\n  \"startedAt\": \"2026-10-27T00:00:00.000Z\",\n  \"feedback\": null\n}"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
-            }
-          ]
-        },
-        {
-          "name": "POST /api/speech/tts - synthesize speech",
+          "name": "POST /chapters/:slug/lessons/:order/progress - save Challenge",
           "request": {
             "method": "POST",
             "header": [
               {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
                 "key": "x-user-id",
                 "value": "{{userId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/speech/tts",
-            "description": "COSTS MONEY unless the mock provider is on. Auth: required via the x-user-id header, which must be a real MongoDB ObjectId belonging to an onboarded user. Body: text (string, required, trimmed, 1-2500 chars); language (string, required, en-IN/hi-IN/ta-IN/te-IN); provider (string, optional, kokoro/sarvam); voice (string, optional, 1-120 chars); pace (number, optional, 0.5-2). Response is JSON metadata; audioUrl points to WAV audio.",
+            "url": "{{baseUrl}}/chapters/{{chapterSlug}}/lessons/{{chapterLessonOrder}}/progress",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"text\": \"Hello, how are you today?\",\n  \"language\": \"en-IN\",\n  \"provider\": \"kokoro\",\n  \"voice\": \"af_heart\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
+              "raw": "{\"conversationId\":\"{{conversationId}}\"}"
+            },
+            "description": "Scores a completed owned Challenge conversation on the server and saves chapter progress, including test-out when the threshold is met."
           },
           "event": [
             {
@@ -3544,86 +2013,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
-                  "const data = pm.response.json();",
-                  "pm.test('Response has tts', function () { pm.expect(data).to.have.property('tts'); });"
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Server score returned', function () { pm.expect(pm.response.json()).to.have.property('score'); });"
                 ]
               }
-            }
-          ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"audioUrl\": \"/audio/example.wav\",\n  \"provider\": \"kokoro\",\n  \"voice\": \"af_heart\",\n  \"pace\": null,\n  \"chars\": 24,\n  \"totalMs\": 0,\n  \"durationMs\": null,\n  \"cached\": true\n}"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
             }
           ]
         },
@@ -3646,88 +2039,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response is JSON', function () { pm.response.to.have.header('Content-Type', /json/); });",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
                   "const data = pm.response.json();",
-                  "pm.test('Response has attemptDetail', function () { pm.expect(data).to.have.property('attemptDetail'); });"
+                  "pm.test('Response fields', function () { pm.expect(data).to.include.all.keys([\"attemptId\", \"results\", \"chapterLesson\"]); });"
                 ]
               }
             }
           ],
-          "response": [
-            {
-              "name": "Success",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"attemptId\": \"665f1a2b3c4d5e6f7a8b9c11\",\n  \"lessonId\": \"665f1a2b3c4d5e6f7a8b9c0e\",\n  \"startedAt\": \"2026-10-27T00:00:00.000Z\",\n  \"completedAt\": null,\n  \"bestStreak\": 0,\n  \"results\": [],\n  \"mistakes\": []\n}"
-            },
-            {
-              "name": "400 validation error",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Bad Request",
-              "code": 400,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Invalid request\"\n  }\n}"
-            },
-            {
-              "name": "401 unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Unauthorized\"\n  }\n}"
-            },
-            {
-              "name": "404 not found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/example"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"error\": {\n    \"message\": \"Lesson not found\"\n  }\n}"
-            }
-          ]
+          "response": []
         }
       ]
     }

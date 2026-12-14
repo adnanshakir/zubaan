@@ -7,7 +7,7 @@ import type { UserDocument } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { buildExerciseLesson } from '../utils/chapter-generator.js';
 import { dueItems, selectReviewExercises } from '../utils/review.js';
-import { resolveLang } from './lessonBuilder.js';
+import { resolveLang } from './contentLanguage.js';
 import { getReviewContent } from './chapterBuilder.js';
 
 type ReviewUser = UserDocument & { _id: Types.ObjectId };

@@ -22,9 +22,9 @@ const resultSchema = new Schema(
 
 const lessonAttemptSchema = new Schema(
   {
-    lessonId: { type: Schema.Types.ObjectId, ref: 'Lesson', index: true },
+    lessonId: { type: Schema.Types.ObjectId, ref: 'Chapter', index: true },
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    source: { type: String, enum: ['lesson', 'chapter', 'review'], default: 'lesson' },
+    source: { type: String, enum: ['chapter', 'review'], required: true },
     role: { type: String, enum: ['meet', 'build', 'speak', 'challenge'] },
     chapterSlug: { type: String },
     lessonOrder: { type: Number },

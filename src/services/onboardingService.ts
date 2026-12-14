@@ -1,6 +1,5 @@
 import { User } from '../models/User.js';
 import type { OnboardingInput } from '../validators/onboardingValidator.js';
-import { getRecommended } from './lessonService.js';
 import { getChapterPathForUser } from './chapterService.js';
 
 export async function createOnboardingUser(input: OnboardingInput) {
@@ -11,15 +10,11 @@ export async function createOnboardingUser(input: OnboardingInput) {
     },
   });
 
-  const [recommendedLesson, chapter] = await Promise.all([
-    getRecommended(user),
-    getChapterPathForUser(user),
-  ]);
+  const chapter = await getChapterPathForUser(user);
 
   return {
     userId: user._id.toString(),
     user,
-    recommendedLesson,
     recommendedChapterLesson: chapter.path.recommendedChapterLesson,
   };
 }

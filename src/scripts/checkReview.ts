@@ -120,17 +120,8 @@ async function run() {
     assert.equal(empty.status, 200);
     assert.equal(empty.body.available, false);
     assert.equal((await request('/review/attempts', 'POST')).status, 409);
-    const legacyKeys = [
-      'greetingName',
-      'recommendedLesson',
-      'pathProgress',
-      'placementDone',
-      'allCompleted',
-    ];
-    const legacyOnly = (body: Record<string, unknown>) =>
-      Object.fromEntries(legacyKeys.map((key) => [key, body[key]]));
-    const legacyHome = legacyOnly((await request('/home')).body);
-    const legacyLessons = (await request('/lessons')).body;
+    const home = (await request('/home')).body;
+    assert.deepEqual(home.review, { available: false, dueCount: 0 });
     const exercise = await Exercise.findOne().lean();
     assert(exercise, 'Seed chapter exercises before running the Review check');
     await LearnerItem.create({
@@ -169,8 +160,13 @@ async function run() {
     const memory = await LearnerItem.findOne({ userId, itemSlug: exercise.itemSlugs[0] }).lean();
     assert.equal(memory?.strength, 2);
     assert.equal(await ChapterProgress.countDocuments({ userId }), 0);
-    assert.deepEqual(legacyOnly((await request('/home')).body), legacyHome);
-    assert.deepEqual((await request('/lessons')).body, legacyLessons);
+    const updatedHome = (await request('/home')).body;
+    const updatedReview = (await request('/review')).body;
+    assert.equal(updatedReview.available, true);
+    assert.deepEqual(updatedHome, {
+      ...home,
+      review: { available: updatedReview.available, dueCount: updatedReview.dueCount },
+    });
     const detail = await request(`/attempts/${attemptId}`);
     assert.equal(detail.status, 200);
     assert.equal(

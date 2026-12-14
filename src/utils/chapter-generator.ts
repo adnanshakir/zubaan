@@ -1,5 +1,5 @@
 import type { ChapterDef, ExerciseDef, ItemDef } from '../content/chapters/authoring.js';
-import type { Exercise, Sentence, Stage } from '../seed/lessons/types.js';
+import type { Exercise, Sentence, Stage } from '../types/learning.js';
 
 export type Recipe = ChapterDef['lessons'][number];
 export type PoolExercise = ExerciseDef & { dto: Exercise };

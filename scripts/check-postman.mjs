@@ -54,10 +54,10 @@ const prefixes = {
   attemptRoutes: '/api',
   conversationRoutes: '/api/conversations',
   homeRoutes: '/api/home',
-  lessonRoutes: '/api/lessons',
   chapterRoutes: '/api/chapters',
   reviewRoutes: '/api/review',
   onboardingRoutes: '/api/onboarding',
+  placementRoutes: '/api/placement',
   speechRoutes: '/api/speech',
 };
 const canonical = (value) => path.posix.normalize(value).replace(/:[^/]+/g, ':param');
@@ -90,6 +90,8 @@ function requestRoute(item) {
 
 const covered = new Set(requests.map(({ item }) => requestRoute(item)));
 for (const route of routes) if (!covered.has(route)) errors.push(`route not covered: ${route}`);
+for (const route of covered)
+  if (!routes.has(route)) errors.push(`unknown route in collection: ${route}`);
 
 if (errors.length) {
   process.stderr.write(`${errors.join('\n')}\n`);

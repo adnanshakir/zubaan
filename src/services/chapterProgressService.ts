@@ -4,7 +4,7 @@ import { ChapterProgress } from '../models/ChapterProgress.js';
 import { Conversation } from '../models/Conversation.js';
 import { LessonAttempt } from '../models/LessonAttempt.js';
 import { env } from '../config/env.js';
-import { applyResult } from '../utils/lesson-path.js';
+import { applyResult } from '../utils/chapter-result.js';
 import { ApiError } from '../utils/ApiError.js';
 
 export async function chapterLessonStatus(userId: Types.ObjectId, slug: string, order: number) {

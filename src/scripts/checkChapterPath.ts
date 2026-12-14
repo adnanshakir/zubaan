@@ -198,10 +198,9 @@ async function run() {
     const onboarded = (await post.json()) as {
       userId: string;
       recommendedChapterLesson: unknown;
-      recommendedLesson: unknown;
     };
     assert.deepEqual(onboarded.recommendedChapterLesson, homeCold.body.recommendedChapterLesson);
-    assert.equal(onboarded.recommendedLesson, null);
+    assert.deepEqual(Object.keys(onboarded).sort(), ['recommendedChapterLesson', 'user', 'userId']);
     assert.deepEqual(
       (await request('/home', new mongoose.Types.ObjectId(onboarded.userId))).body
         .recommendedChapterLesson,

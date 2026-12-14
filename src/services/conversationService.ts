@@ -4,29 +4,23 @@ import { Chapter } from '../models/Chapter.js';
 import { ChapterTranslation } from '../models/ChapterTranslation.js';
 import { LessonAttempt } from '../models/LessonAttempt.js';
 import { User } from '../models/User.js';
-import { buildConversationPrompt } from '../prompts/conversationPrompt.js';
 import { synthesizeSpeechToStoredAudio } from './speechService.js';
 import type { UserDocument } from '../models/User.js';
-import type { Level } from '../types/content.js';
 import type { Language } from '../types/content.js';
 import { ApiError } from '../utils/ApiError.js';
 import { logger } from '../utils/logger.js';
-import type {
-  ConversationStartInput,
-  ConversationTurnInput,
-} from '../validators/conversationValidator.js';
 import {
-  generateConversationResponse,
-  toCorrection,
-  type Correction,
-} from './conversationLlmService.js';
-import { buildConversationFeedback, type ConversationFeedback } from './feedbackService.js';
+  buildFeedback,
+  buildConversationFeedback,
+  type ConversationFeedback,
+} from './feedbackService.js';
 import { stepScript, type ScriptState } from '../utils/scripted-lesson.js';
-import { getBuiltLesson, resolveLang } from './lessonBuilder.js';
-import { assertLessonUnlocked, type ProgressUser } from './progressService.js';
+import { resolveLang } from './contentLanguage.js';
+import type { ConversationTurnInput } from '../validators/conversationValidator.js';
+import type { Correction } from '../types/learning.js';
 import { assertChapterUnlocked } from './chapterService.js';
 import { buildChallenge } from '../content/chapters/build.js';
-import type { Chat, Sentence } from '../seed/lessons/types.js';
+import type { Chat, Sentence } from '../types/learning.js';
 
 type ConversationMessage = {
   role: 'user' | 'ai';
@@ -39,12 +33,7 @@ type ConversationMessage = {
   createdAt: Date;
 };
 
-type ConversationUser = {
-  _id: Types.ObjectId;
-  level: Level;
-  name?: string | null;
-  nativeLanguage: UserDocument['nativeLanguage'];
-};
+type ConversationUser = Pick<UserDocument, 'nativeLanguage'> & { _id: Types.ObjectId };
 
 function toConversationMessage(message: ConversationMessage) {
   return {
@@ -70,29 +59,6 @@ async function synthesizeConversationAudio(text: string): Promise<string | null>
   } catch {
     return null;
   }
-}
-
-export async function startConversation(userId: Types.ObjectId, input: ConversationStartInput) {
-  if (!isValidObjectId(input.lessonId)) {
-    throw new ApiError(404, 'Lesson not found');
-  }
-
-  const user = await User.findById(userId);
-  if (!user) throw new ApiError(404, 'User not found');
-  await assertLessonUnlocked(user as ProgressUser, input.lessonId);
-  const lesson = await getBuiltLesson(input.lessonId, resolveLang(undefined, user));
-  if (input.attemptId) {
-    if (!isValidObjectId(input.attemptId)) throw new ApiError(400, 'Invalid attemptId');
-    const attempt = await LessonAttempt.findOne({
-      _id: input.attemptId,
-      lessonId: lesson.id,
-      userId,
-      source: { $ne: 'chapter' },
-    });
-    if (!attempt) throw new ApiError(400, 'Attempt does not belong to this lesson and user');
-  }
-
-  return createConversationForLesson(userId, lesson, input.attemptId);
 }
 
 export async function startChapterChallengeConversation(
@@ -142,14 +108,11 @@ export async function startChapterChallengeConversation(
   if (!translation)
     throw new ApiError(404, 'Chapter content translation not found', 'TRANSLATION_NOT_FOUND');
   const script = buildChallenge(chapter, translation.data);
-  return createConversationForLesson(userId, { id: chapter._id.toString(), ...script }, attemptId, {
-    slug,
-    order,
-  });
+  return createChapterConversation(userId, chapter._id, script.chat, attemptId, slug, order);
 }
 
 type ConversationScript = {
-  id: string;
+  title: string;
   chat: Chat;
   sentences: readonly Pick<Sentence, 'id' | 'text'>[];
 };
@@ -157,6 +120,7 @@ type ConversationScript = {
 async function getChapterScript(
   chapterId: Types.ObjectId,
   slug: string,
+  order: number | null | undefined,
   lang: string,
 ): Promise<ConversationScript> {
   const chapter = await Chapter.findById(chapterId).lean();
@@ -167,25 +131,30 @@ async function getChapterScript(
   }).lean();
   if (!translation)
     throw new ApiError(404, 'Chapter content translation not found', 'TRANSLATION_NOT_FOUND');
-  return { id: chapter._id.toString(), ...buildChallenge(chapter, translation.data) };
+  return {
+    title: translation.data.lessons[String(order)]?.title ?? chapter.title,
+    ...buildChallenge(chapter, translation.data),
+  };
 }
 
-async function createConversationForLesson(
+async function createChapterConversation(
   userId: Types.ObjectId,
-  lesson: ConversationScript,
-  attemptId?: string,
-  chapter?: { slug: string; order: number },
+  chapterId: Types.ObjectId,
+  chat: Chat,
+  attemptId: string,
+  chapterSlug: string,
+  lessonOrder: number,
 ) {
-  const chat = lesson.chat;
   const opening = chat.turns[0];
   if (!opening) throw new ApiError(400, 'Lesson has no conversation turns');
   const openingAudioUrl = await synthesizeConversationAudio(opening.ai);
 
   const conversation = await Conversation.create({
     userId,
-    lessonId: lesson.id,
-    ...(attemptId ? { attemptId } : {}),
-    ...(chapter ? { chapterSlug: chapter.slug, lessonOrder: chapter.order } : {}),
+    lessonId: chapterId,
+    attemptId,
+    chapterSlug,
+    lessonOrder,
     status: 'active',
     messages: [
       {
@@ -195,7 +164,7 @@ async function createConversationForLesson(
         turnIndex: 0,
       },
     ],
-    script: chat.turns.length ? { turnIndex: 0, attempts: 0 } : undefined,
+    script: { turnIndex: 0, attempts: 0 },
   });
 
   return {
@@ -204,17 +173,9 @@ async function createConversationForLesson(
     status: conversation.status,
     messages: conversation.messages.map(toConversationMessage),
     turnsRemaining: chat.turns.length * 3,
-    ...(chapter ? { chapterSlug: chapter.slug, lessonOrder: chapter.order } : {}),
+    chapterSlug,
+    lessonOrder,
   };
-}
-
-function toLlmMessages(
-  messages: ReadonlyArray<Pick<ConversationMessage, 'role' | 'text'>>,
-): { role: 'user' | 'assistant'; content: string }[] {
-  return messages.slice(-10).map((message) => ({
-    role: message.role === 'ai' ? 'assistant' : 'user',
-    content: message.text,
-  }));
 }
 
 function durationSince(startedAt: Date): number {
@@ -231,11 +192,15 @@ async function findOwnedConversation(userId: Types.ObjectId, conversationId: str
     userId,
   });
 
-  if (!conversation) {
+  if (!conversation?.chapterSlug || conversation.lessonOrder == null) {
     throw new ApiError(404, 'Conversation not found');
   }
 
-  return conversation;
+  return {
+    conversation,
+    chapterSlug: conversation.chapterSlug,
+    lessonOrder: conversation.lessonOrder,
+  };
 }
 
 function countUserTurns(messages: ReadonlyArray<Pick<ConversationMessage, 'role'>>): number {
@@ -247,16 +212,16 @@ export async function takeConversationTurn(
   conversationId: string,
   input: ConversationTurnInput,
 ) {
-  const existingConversation = await findOwnedConversation(user._id, conversationId);
-
-  const lesson = existingConversation.chapterSlug
-    ? await getChapterScript(
-        existingConversation.lessonId,
-        existingConversation.chapterSlug,
-        resolveLang(undefined, user),
-      )
-    : await getBuiltLesson(existingConversation.lessonId.toString(), resolveLang(undefined, user));
-
+  const { conversation, chapterSlug, lessonOrder } = await findOwnedConversation(
+    user._id,
+    conversationId,
+  );
+  const lesson = await getChapterScript(
+    conversation.lessonId,
+    chapterSlug,
+    lessonOrder,
+    resolveLang(undefined, user),
+  );
   const chat = lesson.chat;
   const maxTurns = chat.turns.length * 3;
 
@@ -307,152 +272,67 @@ export async function takeConversationTurn(
   const turnsRemaining = Math.max(0, maxTurns - completedUserTurns);
 
   const lastUserMsg = [...updatedConversation.messages].reverse().find((m) => m.role === 'user');
-  if (chat.turns.length > 0) {
-    const scriptState: ScriptState = updatedConversation.script
-      ? {
-          turnIndex: updatedConversation.script.turnIndex,
-          attempts: updatedConversation.script.attempts,
-        }
-      : { turnIndex: 0, attempts: 0 };
-    const step = stepScript(
-      {
-        turns: chat.turns.map((turn) => ({
-          ai: turn.ai,
-          sentenceId: turn.sentenceId,
-          alternatives: turn.alternatives,
-          repeat: turn.repeat,
-          free: turn.free,
-          knownMistakes: turn.knownMistakes?.map((mistake) => ({
-            wrong: mistake.wrong,
-            explanation: mistake.explanation,
-            type: mistake.type,
-          })),
-        })),
-        closingLine: chat.closingLine,
-      },
-      lesson.sentences.map((sentence) => ({ id: sentence.id, text: sentence.text })),
-      scriptState,
-      input.text,
-    );
-    if (!lastUserMsg) {
-      throw new ApiError(500, 'Conversation user message was not saved');
-    }
-    lastUserMsg.turnIndex = scriptState.turnIndex;
-    lastUserMsg.outcome = step.outcome;
-    updatedConversation.script = step.state;
-
-    const correction =
-      step.outcome !== 'moved_on' && step.check.corrected
-        ? {
-            corrected: step.check.corrected,
-            explanation: step.check.explanation,
-            type: step.check.mistakeType,
-          }
-        : null;
-    lastUserMsg.correction = correction;
-    const aiAudioUrl = await synthesizeConversationAudio(step.reply);
-    updatedConversation.messages.push({
-      role: 'ai',
-      text: step.reply,
-      audioUrl: aiAudioUrl,
-      turnIndex: step.finished ? chat.turns.length - 1 : step.state.turnIndex,
-      revealHint: step.revealHint,
-      createdAt: new Date(),
-    });
-
-    if (step.finished) {
-      updatedConversation.status = 'completed';
-      updatedConversation.endedAt = new Date();
-      updatedConversation.durationSec = durationSince(updatedConversation.startedAt);
-    }
-    let feedback: ConversationFeedback | null = null;
-    if (step.finished) {
-      try {
-        feedback = await buildConversationFeedback(updatedConversation);
-      } catch (error) {
-        logger.warn(
-          { conversationId, error },
-          'Conversation completed but feedback could not be built',
-        );
+  const scriptState: ScriptState = updatedConversation.script
+    ? {
+        turnIndex: updatedConversation.script.turnIndex,
+        attempts: updatedConversation.script.attempts,
       }
-    }
-    await updatedConversation.save();
-    return {
-      reply: step.reply,
-      audioUrl: aiAudioUrl,
-      endConversation: step.finished,
-      turnsRemaining: Math.max(0, maxTurns - completedUserTurns),
-      progress: {
-        current: Math.min(step.state.turnIndex + 1, chat.turns.length),
-        total: chat.turns.length,
-      },
-      hasMistake: correction !== null,
-      corrected: correction?.corrected ?? '',
-      explanation: correction?.explanation ?? '',
-      mistakeType: correction?.type ?? 'other',
-      correction,
-      revealHint: step.revealHint,
-      feedback,
-    };
+    : { turnIndex: 0, attempts: 0 };
+  const step = stepScript(
+    {
+      turns: chat.turns.map((turn) => ({
+        ai: turn.ai,
+        sentenceId: turn.sentenceId,
+        alternatives: turn.alternatives,
+        repeat: turn.repeat,
+        free: turn.free,
+        knownMistakes: turn.knownMistakes?.map((mistake) => ({
+          wrong: mistake.wrong,
+          explanation: mistake.explanation,
+          type: mistake.type,
+        })),
+      })),
+      closingLine: chat.closingLine,
+    },
+    lesson.sentences.map((sentence) => ({ id: sentence.id, text: sentence.text })),
+    scriptState,
+    input.text,
+  );
+  if (!lastUserMsg) {
+    throw new ApiError(500, 'Conversation user message was not saved');
   }
+  lastUserMsg.turnIndex = scriptState.turnIndex;
+  lastUserMsg.outcome = step.outcome;
+  updatedConversation.script = step.state;
 
-  let output;
-  try {
-    output = await generateConversationResponse({
-      system: buildConversationPrompt({
-        chat: {
-          aiRole: chat.aiRole,
-          userRole: chat.userRole,
-          situation: chat.situation,
-          goal: chat.goal,
-        },
-        user: {
-          level: user.level,
-          name: user.name ?? undefined,
-        },
-        turnsRemaining,
-      }),
-      messages: toLlmMessages(updatedConversation.messages),
-    });
-  } catch (error) {
-    await Conversation.updateOne({ _id: conversationId }, { $pop: { messages: 1 } });
-    throw error;
-  }
-
-  // Compute correction from LLM output before saving
-  const correction = toCorrection(output, input.text);
-
-  const aiAudioUrl = await synthesizeConversationAudio(output.reply);
-
-  // Find the user message _id that was just pushed so we can attach
-  // the correction to it with arrayFilters in one save.
+  const correction =
+    step.outcome !== 'moved_on' && step.check.corrected
+      ? {
+          corrected: step.check.corrected,
+          explanation: step.check.explanation,
+          type: step.check.mistakeType,
+        }
+      : null;
+  lastUserMsg.correction = correction;
+  const aiAudioUrl = await synthesizeConversationAudio(step.reply);
   updatedConversation.messages.push({
     role: 'ai',
-    text: output.reply,
+    text: step.reply,
     audioUrl: aiAudioUrl,
+    turnIndex: step.finished ? chat.turns.length - 1 : step.state.turnIndex,
+    revealHint: step.revealHint,
     createdAt: new Date(),
-    turnIndex: completedUserTurns,
   });
 
-  const endConversation = turnsRemaining === 0 || output.endConversation;
-
-  if (endConversation) {
+  if (step.finished) {
     updatedConversation.status = 'completed';
     updatedConversation.endedAt = new Date();
     updatedConversation.durationSec = durationSince(updatedConversation.startedAt);
   }
-
-  // Attach correction to the user message and save everything atomically.
-  // Using arrayFilters targets the specific user message by _id.
-  if (correction && lastUserMsg) {
-    // Set correction on the in-memory document so the save persists it
-    lastUserMsg.correction = correction;
-  }
-
   let feedback: ConversationFeedback | null = null;
-  if (endConversation) {
+  if (step.finished) {
     try {
-      feedback = await buildConversationFeedback(updatedConversation);
+      feedback = await buildConversationFeedback(updatedConversation, chapterSlug);
     } catch (error) {
       logger.warn(
         { conversationId, error },
@@ -460,25 +340,28 @@ export async function takeConversationTurn(
       );
     }
   }
-
   await updatedConversation.save();
-
   return {
-    reply: output.reply,
+    reply: step.reply,
     audioUrl: aiAudioUrl,
-    endConversation,
+    endConversation: step.finished,
     turnsRemaining,
+    progress: {
+      current: Math.min(step.state.turnIndex + 1, chat.turns.length),
+      total: chat.turns.length,
+    },
     hasMistake: correction !== null,
     corrected: correction?.corrected ?? '',
     explanation: correction?.explanation ?? '',
     mistakeType: correction?.type ?? 'other',
     correction,
+    revealHint: step.revealHint,
     feedback,
   };
 }
 
 export async function endConversation(user: ConversationUser, conversationId: string) {
-  const conversation = await findOwnedConversation(user._id, conversationId);
+  const { conversation, chapterSlug } = await findOwnedConversation(user._id, conversationId);
 
   if (conversation.status === 'abandoned') {
     throw new ApiError(409, 'Conversation is not active');
@@ -489,10 +372,10 @@ export async function endConversation(user: ConversationUser, conversationId: st
     conversation.status = 'completed';
     conversation.endedAt = new Date();
     conversation.durationSec = durationSince(conversation.startedAt);
-    feedback = await buildConversationFeedback(conversation);
+    feedback = await buildConversationFeedback(conversation, chapterSlug);
     await conversation.save();
   } else {
-    feedback = await buildConversationFeedback(conversation);
+    feedback = await buildConversationFeedback(conversation, chapterSlug);
   }
 
   return {
@@ -506,9 +389,24 @@ export async function endConversation(user: ConversationUser, conversationId: st
 }
 
 export async function getConversation(user: ConversationUser, conversationId: string) {
-  const conversation = await findOwnedConversation(user._id, conversationId);
+  const { conversation, chapterSlug, lessonOrder } = await findOwnedConversation(
+    user._id,
+    conversationId,
+  );
+  const lesson = await getChapterScript(
+    conversation.lessonId,
+    chapterSlug,
+    lessonOrder,
+    resolveLang(undefined, user),
+  );
   const feedback =
-    conversation.status === 'completed' ? await buildConversationFeedback(conversation) : null;
+    conversation.status === 'completed'
+      ? buildFeedback(
+          conversation.messages,
+          lesson.sentences.map((sentence) => sentence.text),
+          conversation.durationSec ?? null,
+        )
+      : null;
 
   return {
     conversationId: conversation._id.toString(),
@@ -520,8 +418,8 @@ export async function getConversation(user: ConversationUser, conversationId: st
     endedAt: conversation.endedAt,
     durationSec: conversation.durationSec,
     feedback,
-    ...(conversation.chapterSlug
-      ? { chapterSlug: conversation.chapterSlug, lessonOrder: conversation.lessonOrder }
-      : {}),
+    chapterSlug,
+    lessonOrder,
+    lesson,
   };
 }

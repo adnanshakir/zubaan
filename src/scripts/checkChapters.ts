@@ -3,10 +3,6 @@ import { Types } from 'mongoose';
 import { chapterSources } from '../content/chapters/index.js';
 import { buildChallenge, buildExercise, buildItemSentence } from '../content/chapters/build.js';
 import { validateChapterContent } from '../content/chapters/validate.js';
-import { buildLesson } from '../seed/lessons/build.js';
-import { cafeLesson } from '../seed/lessons/cafe/lesson.js';
-import { cafeHi } from '../seed/lessons/cafe/hi.js';
-import { validateLesson } from '../seed/lessons/validate.js';
 import { Chapter } from '../models/Chapter.js';
 import { ChapterTranslation } from '../models/ChapterTranslation.js';
 import { Exercise } from '../models/Exercise.js';
@@ -203,36 +199,53 @@ for (const [schema, field] of [
       .some(([fields, options]) => fields[field] === 1 && fields.lang === 1 && options.unique),
   );
 
-// Keep the legacy lesson fixture while validating every chapter exercise above.
-const existing = buildLesson(cafeLesson, cafeHi);
-const exercises = source.exercises
-  .slice(-9)
-  .map((def) => buildExercise(def, translation.exercises[def.slug]));
+const exerciseTypes = new Set(
+  chapterSources.flatMap(({ exercises, translations }) =>
+    exercises.map((def) => {
+      const exercise = buildExercise(def, translations.hi!.exercises[def.slug]);
+      assert.equal(exercise.id, def.slug);
+      assert.equal(exercise.type, def.type);
+      return exercise.type;
+    }),
+  ),
+);
+assert.deepEqual([...exerciseTypes].sort(), [
+  'dictation',
+  'gap',
+  'listen_pick',
+  'match_pairs',
+  'mcq',
+  'order_words',
+  'reply_speak',
+  'speak',
+  'type_gap',
+]);
 const tea = source.items.find((item) => item.slug === 'cafe-ask-for-tea')!;
 const sentence = buildItemSentence(tea, translation.items[tea.slug]);
-assert.deepEqual(
-  validateLesson({
-    ...existing,
-    sentences: [...existing.sentences, sentence],
-    stages: existing.stages.map((stage) =>
-      stage.id === 'words' ? { ...stage, exercises: [...stage.exercises, ...exercises] } : stage,
-    ),
-    chat: {
-      ...existing.chat,
-      turns: [...existing.chat.turns, { ...existing.chat.turns[0], sentenceId: sentence.id }],
-    },
-  }),
-  [],
-);
-assert.deepEqual(buildChallenge(source.chapter, translation.chapter), {
-  chat: existing.chat,
-  sentences: existing.sentences.map(({ id, text }) => ({ id, text })),
-});
-for (const [index, { target, ...turn }] of source.chapter.dialogue!.turns.entries()) {
-  assert.deepEqual(turn, cafeLesson.dialogue.turns[index]);
-  assert.equal(target, cafeLesson.phrases[index].text);
+assert.equal(sentence.id, tea.slug);
+assert.equal(sentence.text, tea.text);
+assert.equal(sentence.hi, translation.items[tea.slug]);
+assert.equal(sentence.chunks.join(' '), tea.text);
+for (const { chapter, translations } of chapterSources) {
+  const tr = translations.hi!.chapter;
+  const { chat, sentences } = buildChallenge(chapter, tr);
+  const dialogue = chapter.dialogue!;
+  assert.equal(chat.turns.length, dialogue.turns.length);
+  assert.equal(chat.closingLine, dialogue.closingLine);
+  for (const [index, turn] of dialogue.turns.entries()) {
+    const built = chat.turns[index];
+    assert.equal(built.ai, turn.ai);
+    assert.equal(built.repeat, turn.repeat);
+    assert.deepEqual(built.alternatives, turn.alternatives);
+    assert.deepEqual(built.knownMistakes, turn.knownMistakes);
+    assert.deepEqual(built.hint, {
+      en: turn.hint,
+      hi: tr.turns![turn.id].hint,
+      native: tr.turns![turn.id].hint,
+    });
+    assert.deepEqual(sentences[index], { id: built.sentenceId, text: turn.target });
+  }
 }
-assert.deepEqual(translation.chapter.turns, cafeHi.turns);
 console.log(
-  'Chapter checks passed: models, indexes, defaults, strength boundaries, invalid content, all nine legacy exercise shapes and unchanged café dialogue.',
+  'Chapter checks passed: models, indexes, defaults, strength boundaries, invalid content, exercise shapes and scripted dialogues.',
 );

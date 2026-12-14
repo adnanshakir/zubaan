@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { languages, levels } from '../types/content.js';
-import type { Exercise } from '../seed/lessons/types.js';
+import type { Exercise } from '../types/learning.js';
 
 const text = z.string().trim().min(1);
 export const contentSlugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);

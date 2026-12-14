@@ -1,3 +1,5 @@
+import type { MistakeType } from '../utils/text.js';
+
 export interface Sentence {
   id: string; // 's1', 's2', ...
   text: string;
@@ -135,19 +137,8 @@ export interface Chat {
   closingLine: string;
 }
 
-export interface LessonContent {
-  slug: string;
-  title: string;
-  category: LessonCategory;
-  level: Level;
-  objective: string;
-  estimatedMinutes: number;
-  unit?: string;
-  order?: number;
-  canDo?: string;
-  focus?: string;
-  sentences: readonly Sentence[];
-  stages: readonly Stage[];
-  chat: Chat;
+export interface Correction {
+  corrected: string;
+  explanation: string;
+  type: MistakeType;
 }
-import type { LessonCategory, Level } from '../../types/content.js';

@@ -1,4 +1,9 @@
-import { LEVEL_RANK } from './lesson-path.js';
+const LEVEL_RANK = {
+  beginner: 0,
+  elementary: 1,
+  intermediate: 2,
+  advanced: 3,
+} as const;
 import { compareSlugs } from './chapter-generator.js';
 
 export type ChapterPathChapter = {

@@ -1,4 +1,4 @@
-import type { Chat, Exercise, Sentence } from '../../seed/lessons/types.js';
+import type { Chat, Exercise, Sentence } from '../../types/learning.js';
 import {
   chapterSchema,
   chapterTranslationDataSchema,

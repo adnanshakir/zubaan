@@ -6,10 +6,10 @@ import { ApiError } from '../utils/ApiError.js';
 import { chapterLessonMeta, generateChapterLesson } from '../utils/chapter-generator.js';
 import { computeChapterPath } from '../utils/chapter-path.js';
 import { chapterSchema } from '../validators/chapterValidator.js';
-import { resolveLang } from './lessonBuilder.js';
+import { resolveLang } from './contentLanguage.js';
 import { getChapterContent, getChapterTitles } from './chapterBuilder.js';
 import { ChapterProgress } from '../models/ChapterProgress.js';
-import { resolvedUserLevel } from './progressService.js';
+import { resolvedUserLevel } from '../utils/user-level.js';
 
 type ChapterUser = UserDocument & { _id: Types.ObjectId };
 

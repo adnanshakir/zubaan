@@ -74,7 +74,7 @@ const conversationSchema = new Schema(
     },
     lessonId: {
       type: Schema.Types.ObjectId,
-      ref: 'Lesson',
+      ref: 'Chapter',
       required: true,
     },
     attemptId: {

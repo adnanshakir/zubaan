@@ -7,7 +7,6 @@ import { errorHandler } from './middlewares/errorHandler.js';
 import { conversationRouter } from './routes/conversationRoutes.js';
 import { attemptRouter } from './routes/attemptRoutes.js';
 import { homeRouter } from './routes/homeRoutes.js';
-import { lessonRouter } from './routes/lessonRoutes.js';
 import { chapterRouter } from './routes/chapterRoutes.js';
 import { reviewRouter } from './routes/reviewRoutes.js';
 import { onboardingRouter } from './routes/onboardingRoutes.js';
@@ -62,7 +61,6 @@ app.use(
 
 app.use('/api/onboarding', onboardingRouter);
 app.use('/api/placement', placementRouter);
-app.use('/api/lessons', lessonRouter);
 app.use('/api/chapters', chapterRouter);
 app.use('/api/review', reviewRouter);
 app.use('/api/conversations', conversationRouter);
