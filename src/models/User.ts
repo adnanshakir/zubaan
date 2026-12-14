@@ -26,6 +26,9 @@ const userSchema = new Schema(
       type: Number,
       default: 10,
     },
+    settings: {
+      unlockAll: { type: Boolean, default: false },
+    },
     placement: {
       selfReported: {
         type: String,

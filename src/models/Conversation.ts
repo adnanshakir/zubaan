@@ -74,13 +74,15 @@ const conversationSchema = new Schema(
     },
     lessonId: {
       type: Schema.Types.ObjectId,
-      ref: 'Lesson',
+      ref: 'Chapter',
       required: true,
     },
     attemptId: {
       type: Schema.Types.ObjectId,
       ref: 'LessonAttempt',
     },
+    chapterSlug: { type: String },
+    lessonOrder: { type: Number },
     status: {
       type: String,
       enum: ['active', 'completed', 'abandoned'],
@@ -104,6 +106,7 @@ const conversationSchema = new Schema(
         required: true,
       },
     },
+    playedScript: { type: Schema.Types.Mixed, default: undefined },
     startedAt: {
       type: Date,
       required: true,
@@ -123,6 +126,10 @@ const conversationSchema = new Schema(
 );
 
 conversationSchema.index({ userId: 1, createdAt: -1 });
+conversationSchema.index(
+  { attemptId: 1 },
+  { unique: true, partialFilterExpression: { chapterSlug: { $exists: true } } },
+);
 
 export type ConversationDocument = InferSchemaType<typeof conversationSchema>;
 

@@ -1,7 +1,6 @@
 import type { RequestHandler } from 'express';
 import {
   completeAttempt as completeAttemptService,
-  createAttempt as createAttemptService,
   getAttempt as getAttemptService,
   recordAttemptResult,
 } from '../services/attemptService.js';
@@ -9,13 +8,7 @@ import type {
   AttemptIdParams,
   AttemptResultInput,
   CompleteAttemptInput,
-  CreateAttemptParams,
 } from '../validators/attemptValidator.js';
-
-export const createAttempt: RequestHandler = async (req, res) => {
-  const { params } = res.locals.validated as { params: CreateAttemptParams };
-  res.status(201).json(await createAttemptService(req.user!._id, params.lessonId));
-};
 
 export const recordResult: RequestHandler = async (req, res) => {
   const { params, body } = res.locals.validated as {

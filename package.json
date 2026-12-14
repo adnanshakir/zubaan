@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Zubaan backend",
   "type": "module",
+  "packageManager": "pnpm@12.23.0",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
@@ -14,8 +15,17 @@
     "prepare": "husky",
     "typecheck": "tsc --noEmit",
     "postman:check": "node scripts/check-postman.mjs",
-    "seed": "tsx src/seed/seed.ts",
-    "bench:tts": "tsx src/scripts/benchTts.ts"
+    "seed:chapters": "tsx src/seed/seedChapters.ts",
+    "validate:chapters": "tsx src/scripts/validateChapters.ts",
+    "check:chapter-api": "tsx src/scripts/checkChapterApi.ts",
+    "check:chapter-flow": "tsx src/scripts/checkChapterFlow.ts",
+    "check:chapters": "tsx src/scripts/checkChapters.ts",
+    "check:generator": "tsx src/scripts/checkGenerator.ts",
+    "check:review": "tsx src/scripts/checkReview.ts",
+    "check:profile-dev": "tsx src/scripts/checkProfileDev.ts",
+    "check:chapter-path": "tsx src/scripts/checkChapterPath.ts",
+    "bench:tts": "tsx src/scripts/benchTts.ts",
+    "cleanup:legacy": "tsx src/scripts/cleanupLegacy.ts"
   },
   "keywords": [],
   "dependencies": {

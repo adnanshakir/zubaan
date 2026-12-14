@@ -1,20 +1,23 @@
 import type { UserDocument } from '../models/User.js';
 import type { Types } from 'mongoose';
-import { listLessons } from './lessonService.js';
+import { getChapterPathForUser } from './chapterService.js';
+import { getReviewSummary } from './reviewService.js';
+import { logger } from '../utils/logger.js';
 
 export async function getHomeData(user: UserDocument & { _id: Types.ObjectId }) {
-  const lessons = await listLessons({}, user);
-  const recommendedLesson = lessons.find((lesson) => lesson.isCurrent) ?? null;
-  const completed = lessons.filter((lesson) => lesson.progress?.status === 'completed').length;
-
+  const [chapter, review] = await Promise.all([
+    getChapterPathForUser(user).catch((error: unknown) => {
+      logger.warn({ userId: user._id, error }, 'Chapter path unavailable for Home');
+      return null;
+    }),
+    getReviewSummary(user._id),
+  ]);
   return {
     greetingName: user.name ?? 'there',
-    recommendedLesson,
-    pathProgress: {
-      completed,
-      total: lessons.length,
-    },
     placementDone: user.placement?.measured !== undefined,
-    allCompleted: recommendedLesson === null,
+    chapterAvailable: chapter !== null,
+    recommendedChapterLesson: chapter?.path.recommendedChapterLesson ?? null,
+    chapterPath: chapter?.path.chapterPath ?? null,
+    review,
   };
 }

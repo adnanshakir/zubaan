@@ -10,14 +10,4 @@ export const goals = ['daily_conversation', 'work', 'interviews', 'travel', 'con
 
 export type Goal = (typeof goals)[number];
 
-export const lessonCategories = ['daily', 'work', 'career', 'travel'] as const;
-
-export type LessonCategory = (typeof lessonCategories)[number];
-
-export const goalCategoryMap: Record<Goal, LessonCategory> = {
-  daily_conversation: 'daily',
-  work: 'work',
-  interviews: 'career',
-  travel: 'travel',
-  confidence: 'daily',
-};
+export const contentLanguages = ['hi'] as const;

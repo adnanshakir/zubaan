@@ -21,12 +21,11 @@ is public and creates a user. Copying its returned `userId` into
 ## Smoke flow
 
 Run the folder **Smoke flow (run in order)** in the Collection Runner. It
-loads a lesson, starts an attempt, records correct and wrong exercise results,
-completes the attempt, starts a conversation linked to that attempt, sends
-right/wrong/off-topic typed turns, ends it, reads it back, and gets the attempt.
-The earlier request test scripts save lesson, exercise,
-attempt, and conversation IDs into collection variables. A sentence-stage
-exercise must be present in the selected lesson for the wrong-result step.
+starts an unlocked Challenge attempt, starts its conversation, sends one typed
+answer, explicitly ends the conversation, saves Challenge progress, and retrieves
+the linked attempt. The request test scripts save the learner, Challenge
+attempt, and conversation IDs into collection variables. Use a disposable
+learner with the Challenge lesson unlocked before running this flow.
 
 For free local conversation testing, configure:
 

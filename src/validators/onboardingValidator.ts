@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { goals, languages, levels } from '../types/content.js';
+import { languages, goals, levels } from '../types/content.js';
 
 export const onboardingRequestSchema = z.object({
   body: z.object({

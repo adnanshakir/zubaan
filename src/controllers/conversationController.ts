@@ -2,21 +2,12 @@ import type { RequestHandler } from 'express';
 import {
   endConversation as endConversationService,
   getConversation as getConversationService,
-  startConversation as startConversationService,
   takeConversationTurn as takeConversationTurnService,
 } from '../services/conversationService.js';
 import type {
   ConversationIdParams,
-  ConversationStartInput,
   ConversationTurnInput,
 } from '../validators/conversationValidator.js';
-
-export const startConversation: RequestHandler = async (req, res) => {
-  const { body } = res.locals.validated as { body: ConversationStartInput };
-  const conversation = await startConversationService(req.user!._id, body);
-
-  res.status(201).json(conversation);
-};
 
 export const takeConversationTurn: RequestHandler = async (req, res) => {
   const { params, body } = res.locals.validated as {

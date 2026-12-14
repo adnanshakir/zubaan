@@ -3,17 +3,19 @@ import { placementHi } from '../content/placement/hi.js';
 import {
   PLACEMENT_FREE_SECONDS,
   PLACEMENT_INSTRUCTIONS_EN,
-  PLACEMENT_ITEMS,
+  getPlacementItemsFor,
 } from '../content/placement/items.js';
 import type { UserDocument } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import {
+  TIER_PASS_COUNT,
   computePlacement,
+  isPlacementLevel,
   validatePlacementAnswers,
   type PlacementAnswer,
   type PlacementLevel,
 } from '../utils/placement.js';
-import { resolveLang } from './lessonBuilder.js';
+import { resolveLang } from './contentLanguage.js';
 import type {
   PlacementLevelInput,
   PlacementResultInput,
@@ -29,8 +31,13 @@ function assertPlacementInitialized(user: PlacementUser): asserts user is Placem
   }
 }
 
+function resolveSelfLevel(user: Pick<UserDocument, 'level' | 'placement'>): PlacementLevel {
+  const candidate = user.placement?.selfReported ?? user.level;
+  return isPlacementLevel(candidate) ? candidate : 'beginner';
+}
+
 export function getPlacementData(
-  user: Pick<UserDocument, 'nativeLanguage'>,
+  user: Pick<UserDocument, 'nativeLanguage' | 'level' | 'placement'>,
   requestedLang?: string,
 ) {
   const lang = resolveLang(requestedLang, user);
@@ -39,9 +46,22 @@ export function getPlacementData(
     throw new ApiError(404, 'Placement translation not found', 'TRANSLATION_NOT_FOUND');
   }
 
+  const selfLevel = resolveSelfLevel(user);
+  const items = getPlacementItemsFor(selfLevel).map((item) => ({
+    id: item.id,
+    tier: item.tier,
+    kind: item.kind,
+    ...(item.prompt ? { prompt: item.prompt } : {}),
+    ...(item.text ? { text: item.text } : {}),
+    ...(item.options ? { options: item.options } : {}),
+    ...(item.correct ? { correct: item.correct } : {}),
+    ...(translation.items[item.id] ? { native: translation.items[item.id] } : {}),
+  }));
+
   return {
     lang,
-    ladder: { tierSize: 3, passCount: 2 },
+    ladder: { passCount: TIER_PASS_COUNT },
+    total: items.length,
     instructions: {
       mcq: PLACEMENT_INSTRUCTIONS_EN.mcq,
       listen_pick: PLACEMENT_INSTRUCTIONS_EN.listen_pick,
@@ -51,29 +71,19 @@ export function getPlacementData(
         native: translation.instructions.free,
       },
     },
-    tiers: [1, 2, 3, 4].map((tier) => ({
-      tier,
-      items: PLACEMENT_ITEMS.filter((item) => item.tier === tier).map((item) => ({
-        id: item.id,
-        kind: item.kind,
-        ...(item.prompt ? { prompt: item.prompt } : {}),
-        ...(item.text ? { text: item.text } : {}),
-        ...(item.options ? { options: item.options } : {}),
-        ...(item.correct ? { correct: item.correct } : {}),
-        ...(translation.items[item.id] ? { native: translation.items[item.id] } : {}),
-      })),
-    })),
+    items,
     free: { maxSeconds: PLACEMENT_FREE_SECONDS },
   };
 }
 
 export async function recordPlacementResult(user: PlacementUser, input: PlacementResultInput) {
   assertPlacementInitialized(user);
+  const selfLevel = resolveSelfLevel(user);
   const answers = input.answers as readonly PlacementAnswer[];
-  const validationError = validatePlacementAnswers(answers);
+  const validationError = validatePlacementAnswers(answers, selfLevel);
   if (validationError) throw new ApiError(400, validationError);
 
-  const outcome = computePlacement(answers);
+  const outcome = computePlacement(answers, selfLevel);
   user.placement.measured = outcome.level;
   user.placement.source = 'test';
   user.placement.completedAt = new Date();
